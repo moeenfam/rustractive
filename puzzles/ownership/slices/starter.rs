@@ -1,0 +1,20 @@
+fn hottest(temperatures: &[i32]) -> i32 {
+    let mut best = temperatures[0];
+    // Look at every temperature
+
+    best
+}
+
+fn username(email: &str) -> &str {
+    match email.find('@') {
+        Some(position) => email, // return only the part before position
+        None => email,
+    }
+}
+
+fn main() {
+    let week = [18, 21, 25, 24, 19, 17, 20];
+    println!("{}", hottest(&week));
+    println!("{}", hottest(&week[4..]));
+    println!("{}", username("ferris@example.com"));
+}

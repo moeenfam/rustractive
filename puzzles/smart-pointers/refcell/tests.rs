@@ -1,0 +1,1 @@
+#[test] fn devices_share_one_cart() { let c: Cart = Rc::new(RefCell::new(vec![])); let a = Device { cart: Rc::clone(&c) }; let b = Device { cart: c }; a.add("x"); assert_eq!(b.cart.borrow().len(), 1); }

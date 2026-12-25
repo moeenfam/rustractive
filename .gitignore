@@ -1,0 +1,4 @@
+.DS_Store
+# Programs left behind by running a puzzle with rustc
+puzzles/*/*/*
+!puzzles/*/*/*.rs

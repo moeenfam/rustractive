@@ -1,0 +1,25 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
+type Cart = Rc<RefCell<Vec<String>>>;
+
+struct Device {
+    cart: Cart,
+}
+
+impl Device {
+    // &self, not &mut self
+    fn add(&self, item: &str) {
+
+    }
+}
+
+fn main() {
+    let cart: Cart = Rc::new(RefCell::new(Vec::new()));
+    let phone = Device { cart: Rc::new(RefCell::new(Vec::new())) };
+    let laptop = Device { cart: Rc::new(RefCell::new(Vec::new())) };
+
+    phone.add("socks");
+    laptop.add("lamp");
+    println!("{:?}", cart.borrow());
+}

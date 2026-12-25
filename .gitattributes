@@ -1,0 +1,8 @@
+# The same line endings everywhere. The build expects these, also on Windows.
+* text=auto eol=lf
+
+# The built page is one big generated file. Leaving it out lets GitHub show the real mix of languages.
+index.html linguist-generated=true
+favicon.svg linguist-generated=true
+# Tests are left out of the language figures too, so they show what the course is made of.
+test/** linguist-detectable=false

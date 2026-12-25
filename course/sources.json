@@ -1,0 +1,32 @@
+{
+  "general": [
+    { "title": "The Rust Programming Language", "url": "https://doc.rust-lang.org/book/", "about": "The official book, free to read online. The best next step after any chapter here." },
+    { "title": "The Rust Book, interactive edition", "url": "https://rust-book.cs.brown.edu/", "about": "Brown University's version, with quizzes and diagrams of ownership." },
+    { "title": "Rust by Example", "url": "https://doc.rust-lang.org/rust-by-example/", "about": "Short official examples you can edit and run." },
+    { "title": "Rustlings", "url": "https://rustlings.rust-lang.org/", "about": "Small official exercises you fix in your own editor." },
+    { "title": "Exercism: Rust track", "url": "https://exercism.org/tracks/rust", "about": "Practice problems, with feedback from volunteer mentors." },
+    { "title": "100 Exercises to Learn Rust", "url": "https://rust-exercises.com/100-exercises/", "about": "A longer hands-on course by Mainmatter." },
+    { "title": "Tour of Rust", "url": "https://tourofrust.com/", "about": "A quick guided tour in many languages." },
+    { "title": "Comprehensive Rust", "url": "https://google.github.io/comprehensive-rust/", "about": "The course Google's Android team uses for its engineers." },
+    { "title": "Standard library documentation", "url": "https://doc.rust-lang.org/std/", "about": "Every built-in type and function, with examples." },
+    { "title": "Rust users forum", "url": "https://users.rust-lang.org/", "about": "A friendly place to ask questions." }
+  ],
+  "chapters": {
+    "hello-rust": [["The Rust Book: Getting started", "https://doc.rust-lang.org/book/ch01-00-getting-started.html"], ["Rust by Example: Hello World", "https://doc.rust-lang.org/rust-by-example/hello.html"]],
+    "variables-and-types": [["The Rust Book: Common programming concepts", "https://doc.rust-lang.org/book/ch03-00-common-programming-concepts.html"], ["Rust by Example: Variable bindings", "https://doc.rust-lang.org/rust-by-example/variable_bindings.html"]],
+    "functions-and-flow": [["The Rust Book: Control flow", "https://doc.rust-lang.org/book/ch03-05-control-flow.html"], ["Rust by Example: Flow of control", "https://doc.rust-lang.org/rust-by-example/flow_control.html"]],
+    "how-rust-works": [["The Rust Book: Hello, Cargo!", "https://doc.rust-lang.org/book/ch01-03-hello-cargo.html"], ["The Rust Book: Separating modules into different files", "https://doc.rust-lang.org/book/ch07-05-separating-modules-into-different-files.html"], ["The Cargo Book: First steps", "https://doc.rust-lang.org/cargo/getting-started/first-steps.html"]],
+    "ownership": [["The Rust Book: Understanding ownership", "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html"], ["Rust by Example: Ownership and moves", "https://doc.rust-lang.org/rust-by-example/scope/move.html"]],
+    "structs": [["The Rust Book: Structs", "https://doc.rust-lang.org/book/ch05-00-structs.html"], ["Rust by Example: Structures", "https://doc.rust-lang.org/rust-by-example/custom_types/structs.html"]],
+    "enums-and-matching": [["The Rust Book: Enums and pattern matching", "https://doc.rust-lang.org/book/ch06-00-enums.html"], ["Rust by Example: Enums", "https://doc.rust-lang.org/rust-by-example/custom_types/enum.html"]],
+    "collections": [["The Rust Book: Common collections", "https://doc.rust-lang.org/book/ch08-00-common-collections.html"], ["Rust by Example: HashMap", "https://doc.rust-lang.org/rust-by-example/std/hash.html"]],
+    "error-handling": [["The Rust Book: Error handling", "https://doc.rust-lang.org/book/ch09-00-error-handling.html"], ["Rust by Example: Error handling", "https://doc.rust-lang.org/rust-by-example/error.html"]],
+    "traits-and-generics": [["The Rust Book: Generics, traits and lifetimes", "https://doc.rust-lang.org/book/ch10-00-generics.html"], ["Rust by Example: Traits", "https://doc.rust-lang.org/rust-by-example/trait.html"]],
+    "lifetimes": [["The Rust Book: Lifetimes", "https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html"], ["Rust by Example: Lifetimes", "https://doc.rust-lang.org/rust-by-example/scope/lifetime.html"]],
+    "closures-and-iterators": [["The Rust Book: Iterators and closures", "https://doc.rust-lang.org/book/ch13-00-functional-features.html"], ["Rust by Example: Closures", "https://doc.rust-lang.org/rust-by-example/fn/closures.html"]],
+    "smart-pointers": [["The Rust Book: Smart pointers", "https://doc.rust-lang.org/book/ch15-00-smart-pointers.html"], ["Rust by Example: Rc", "https://doc.rust-lang.org/rust-by-example/std/rc.html"]],
+    "concurrency": [["The Rust Book: Fearless concurrency", "https://doc.rust-lang.org/book/ch16-00-concurrency.html"], ["Rust by Example: Threads", "https://doc.rust-lang.org/rust-by-example/std_misc/threads.html"]],
+    "modules-and-tests": [["The Rust Book: Packages, crates and modules", "https://doc.rust-lang.org/book/ch07-00-managing-growing-projects-with-packages-crates-and-modules.html"], ["The Rust Book: Writing automated tests", "https://doc.rust-lang.org/book/ch11-00-testing.html"]],
+    "project-calculator": [["Crafting Interpreters, a free book on building languages", "https://craftinginterpreters.com/"]]
+  }
+}

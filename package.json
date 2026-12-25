@@ -1,0 +1,20 @@
+{
+  "name": "rustractive",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A free, interactive Rust course in a single HTML page",
+  "license": "CC-BY-NC-SA-4.0",
+  "engines": {
+    "node": ">=22.8"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "test": "npm run test:unit && npm run test:puzzles && npm run test:browser",
+    "test:unit": "node --test --experimental-test-coverage --test-coverage-include=src/*.js --test-coverage-include=scripts/course.js --test-coverage-exclude=src/ide.js --test-coverage-exclude=src/main.js --test-coverage-exclude=src/quiz-page.js --test-coverage-lines=95 --test-coverage-branches=95 --test-coverage-functions=95 \"test/unit/*.test.js\"",
+    "test:puzzles": "node --test \"test/puzzles/*.test.js\"",
+    "test:browser": "node --test \"test/browser/*.test.js\"",
+    "record": "node test/fixtures/record.js",
+    "verify": "node scripts/verify.js"
+  }
+}

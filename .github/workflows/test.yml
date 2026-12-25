@@ -1,0 +1,64 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+# The newest Rust when the tests last changed. The Playground always uses the latest stable version.
+env:
+  RUSTUP_TOOLCHAIN: 1.101.0
+
+# Rust and Chrome come with GitHub's Ubuntu machines, and the project has no packages to install.
+# The Playground is blocked in every job, so a test that needs it can only fail.
+jobs:
+  unit:
+    name: Unit tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Block the Playground
+        run: echo "0.0.0.0 play.rust-lang.org" | sudo tee -a /etc/hosts
+      - run: npm run test:unit | tee unit.txt
+      - name: Show coverage
+        if: always()
+        run: |
+          { echo '```'; sed -n '/start of coverage/,/end of coverage/p' unit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  puzzles:
+    name: Every puzzle, with the Rust compiler
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Block the Playground
+        run: echo "0.0.0.0 play.rust-lang.org" | sudo tee -a /etc/hosts
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal && rustc --version
+      - run: npm run test:puzzles
+
+  browser:
+    name: The page, in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Block the Playground
+        run: echo "0.0.0.0 play.rust-lang.org" | sudo tee -a /etc/hosts
+      - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal && rustc --version && google-chrome --version
+      - run: npm run test:browser

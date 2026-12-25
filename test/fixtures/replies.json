@@ -1,0 +1,95 @@
+{
+  "hello": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "exitDetail": "Exited with status 0",
+      "stdout": "hi\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.51s\n     Running `target/debug/playground`\n"
+    }
+  },
+  "two errors": {
+    "status": 200,
+    "body": {
+      "success": false,
+      "exitDetail": "Exited with status 101",
+      "stdout": "",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0425]: cannot find value `y` in this scope\n --> src/main.rs:4:20\n  |\n4 |     println!(\"{}\", y);\n  |                    ^ not found in this scope\n  |\nhelp: a local variable with a similar name exists\n  |\n4 -     println!(\"{}\", y);\n4 +     println!(\"{}\", x);\n  |\n\nerror[E0308]: mismatched types\n --> src/main.rs:2:18\n  |\n2 |     let x: i32 = \"a\";\n  |            ---   ^^^ expected `i32`, found `&str`\n  |            |\n  |            expected due to this\n\nSome errors have detailed explanations: E0308, E0425.\nFor more information about an error, try `rustc --explain E0308`.\nerror: could not compile `playground` (bin \"playground\") due to 2 previous errors\n"
+    }
+  },
+  "syntax error": {
+    "status": 200,
+    "body": {
+      "success": false,
+      "exitDetail": "Exited with status 101",
+      "stdout": "",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\nerror: mismatched closing delimiter: `}`\n --> src/main.rs:2:13\n  |\n1 | fn main() {\n  |           - closing delimiter possibly meant for this\n2 |     println!(\"hi\"\n  |             ^ unclosed delimiter\n3 | }\n  | ^ mismatched closing delimiter\n\nerror: could not compile `playground` (bin \"playground\") due to 1 previous error\n"
+    }
+  },
+  "warning": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "exitDetail": "Exited with status 0",
+      "stdout": "ok\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\nwarning: unused variable: `unused`\n --> src/main.rs:2:9\n  |\n2 |     let unused = 1;\n  |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused`\n  |\n  = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `playground` (bin \"playground\") generated 1 warning (run `cargo fix --bin \"playground\" -p playground` to apply 1 suggestion)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.57s\n     Running `target/debug/playground`\n"
+    }
+  },
+  "panic": {
+    "status": 200,
+    "body": {
+      "success": false,
+      "exitDetail": "Exited with status 101",
+      "stdout": "before\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.69s\n     Running `target/debug/playground`\n\nthread 'main' (12) panicked at src/main.rs:4:21:\nindex out of bounds: the len is 0 but the index is 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+    }
+  },
+  "misleading stderr": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "exitDetail": "Exited with status 0",
+      "stdout": "ok\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.76s\n     Running `target/debug/playground`\nerror: fake\n    Finished `x`\n"
+    }
+  },
+  "endless loop": {
+    "status": 500,
+    "body": {
+      "error": "The operation timed out: deadline has elapsed"
+    }
+  },
+  "too much output": {
+    "status": 500,
+    "body": {
+      "error": "Unable to process the execute request: Cargo task failed: The worker operation failed: The command's stdio task failed: Failed to copy child stdout: Generated 663773 bytes of output, exiting (640K ought to be enough for anybody). If this was not an accident, tell us more at https://github.com/rust-lang/rust-playground/discussions/1027"
+    }
+  },
+  "tests pass": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "exitDetail": "Exited with status 0",
+      "stdout": "\nrunning 2 tests\ntest course_checks::doubles ... ok\ntest course_checks::is_even ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s\n     Running unittests src/main.rs (target/debug/build/playground/9acb1183f1bbe529/out/playground-9acb1183f1bbe529)\n"
+    }
+  },
+  "tests fail": {
+    "status": 200,
+    "body": {
+      "success": false,
+      "exitDetail": "Exited with status 101",
+      "stdout": "\nrunning 2 tests\ntest course_checks::is_even ... ok\ntest course_checks::doubles ... FAILED\n\nfailures:\n\n---- course_checks::doubles stdout ----\n\nthread 'course_checks::doubles' (41) panicked at src/main.rs:8:24:\nassertion `left == right` failed\n  left: 5\n right: 4\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    course_checks::doubles\n\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.54s\n     Running unittests src/main.rs (target/debug/build/playground/9acb1183f1bbe529/out/playground-9acb1183f1bbe529)\nerror: test failed, to rerun pass `--bin playground`\n"
+    }
+  },
+  "tests do not compile": {
+    "status": 200,
+    "body": {
+      "success": false,
+      "exitDetail": "Exited with status 101",
+      "stdout": "",
+      "stderr": "   Compiling playground v0.0.1 (/playground)\nerror[E0425]: cannot find function `double` in this scope\n --> src/main.rs:7:35\n  |\n7 | #[test] fn doubles() { assert_eq!(double(2), 4); }\n  |                                   ^^^^^^ not found in this scope\n  |\nhelp: you might have intended to use the `f64` primitive type\n  |\n7 - #[test] fn doubles() { assert_eq!(double(2), 4); }\n7 + #[test] fn doubles() { assert_eq!(f64(2), 4); }\n  |\n\nerror[E0425]: cannot find function `double` in this scope\n --> src/main.rs:8:32\n  |\n8 | #[test] fn is_even() { assert!(double(3) % 2 == 0); }\n  |                                ^^^^^^ not found in this scope\n  |\nnote: similarly named static `doubles` defined here\n --> src/main.rs:7:9\n  |\n7 | #[test] fn doubles() { assert_eq!(double(2), 4); }\n  | ------- ^^^^^^^^^^^^\n  | |\n  | in this attribute macro expansion\nhelp: a static with a similar name exists\n  |\n8 | #[test] fn is_even() { assert!(doubles(3) % 2 == 0); }\n  |                                      +\nhelp: you might have intended to use the `f64` primitive type\n  |\n8 - #[test] fn is_even() { assert!(double(3) % 2 == 0); }\n8 + #[test] fn is_even() { assert!(f64(3) % 2 == 0); }\n  |\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `playground` (bin \"playground\" test) due to 2 previous errors\n"
+    }
+  }
+}
