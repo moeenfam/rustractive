@@ -19,6 +19,5 @@ export function makeStore(state, save) {
     finish(id) { state.done[id] ??= new Date().toISOString(); save(state); },
     visit(id) { if (state.last !== id) { state.last = id; save(state); } },
     saveDraft(id, code) { state.drafts[id] = code; save(state); },
-    dropDraft(id) { delete state.drafts[id]; save(state); },
   };
 }

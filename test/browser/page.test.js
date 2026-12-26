@@ -5,7 +5,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { FILE, SITE, launch } from '../support/chrome.js';
+import { FILE, LIVE, SITE, launch } from '../support/chrome.js';
+import { COUNTER } from '../../src/counter.js';
 import { course } from '../support/course.js';
 import { report, summarize } from '../support/coverage.js';
 
@@ -491,6 +492,121 @@ describe('the page', () => {
       const [title, wide] = await page.evaluate(() => [document.title, document.documentElement.scrollWidth]);
       assert.ok(wide <= 375, `${title} is ${wide} px wide`);
     }
+  });
+});
+
+describe('the visit counter', () => {
+  // With no site code, the published page must count nothing.
+  const expected = COUNTER ? 1 : 0;
+  on('counts one visit to the published course, and says so', { url: LIVE }, async (page) => {
+    await page.visit(`#/learn/${first.id}`);
+    await page.visit('#/');
+    assert.equal(page.visits.length, expected);
+    assert.equal((await page.text('body')).includes('GoatCounter'), Boolean(COUNTER));
+    for (const { url, headers } of page.visits) {
+      assert.match(url, /\/count\?p=%2Frustractive&rnd=\d+$/);
+      assert.equal(headers.Referer, undefined);
+    }
+  });
+  const events = (page) => page.visits.map((v) => new URL(v.url).searchParams).filter((q) => q.get('e')).map((q) => q.get('p'));
+  const [chapter] = course.chapters;
+  const steps = course.steps.filter((s) => s.id.startsWith(`${chapter.slug}/`));
+  const nearly = { app: 'rustractive', version: 1, done: Object.fromEntries(steps.slice(0, -1).map((s) => [s.id, '2026-12-25T10:00:00.000Z'])), drafts: {}, last: null };
+  on('counts restored progress, and a chapter once, when its last step is finished', { url: LIVE }, async (page) => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'rustractive-count-'));
+    try {
+      const file = path.join(folder, 'progress.json');
+      writeFileSync(file, JSON.stringify(nearly));
+      await page.choose('#upload', file);
+      await page.until(() => /Progress added/.test(document.getElementById('moved').textContent));
+      assert.deepEqual(events(page), COUNTER ? ['progress-restored'] : []);
+      await page.visit(`#${steps.at(-1).url}`);
+      for (let time = 0; time < 2; time++) {
+        for (const [i, q] of chapter.quiz.entries()) await page.click(`fieldset[data-q="${i}"] input[value="${q.answer}"]`);
+        await page.click('#quiz button');
+        await page.until(() => /All correct/.test(document.getElementById('score').textContent));
+        await page.visit('#/');
+        await page.visit(`#${steps.at(-1).url}`);
+      }
+      assert.deepEqual(events(page), COUNTER ? ['progress-restored', `chapter-finished/${chapter.slug}`] : []);
+    } finally { rmSync(folder, { recursive: true }); }
+  });
+  on('counts a chapter as started once, at the first change to its code', { url: `${LIVE}#/learn/${first.id}` }, async (page) => {
+    assert.deepEqual(events(page), []); // only looking is not starting
+    for (const lesson of [first, second]) {
+      await page.visit(`#/learn/${lesson.id}`);
+      await page.write('fn main() { /* secret */ }');
+      await page.until(() => document.getElementById('saved').textContent === 'Saved');
+    }
+    await page.visit('#/playground'); // belongs to no chapter
+    await page.write('fn main() { /* secret */ }');
+    await page.until(() => document.getElementById('saved').textContent === 'Saved');
+    await page.click('#reset');
+    await page.click('#dialog-actions button');
+    await page.until(() => /fearless/.test(document.getElementById('code').value));
+    assert.deepEqual(events(page), COUNTER ? [`chapter-started/${chapter.slug}`] : []);
+    assert.ok(page.visits.every((v) => !v.url.includes('secret')));
+  });
+  on('does not count a chapter again after Reset', { url: `${LIVE}#/learn/${first.id}` }, async (page) => {
+    const wait = () => page.until(() => document.getElementById('saved').textContent === 'Saved');
+    await page.write('fn main() {}');
+    await wait();
+    await page.click('#reset');
+    await page.click('#dialog-actions button');
+    await page.until((s) => document.getElementById('code').value === s, first.starter);
+    await wait();
+    assert.deepEqual(events(page), COUNTER ? [`chapter-started/${chapter.slug}`] : []);
+  });
+  on('waits until a page loaded in advance is shown', { url: LIVE, before: () => { Object.defineProperty(document, 'prerendering', { get: () => true }); } }, async (page) => {
+    await page.visit('#/');
+    assert.equal(page.visits.length, 0);
+    await page.evaluate(() => document.dispatchEvent(new Event('prerenderingchange')));
+    await page.visit(`#/learn/${first.id}`);
+    assert.equal(page.visits.length, expected);
+  });
+  on('does not blame the Playground when the learner leaves', { url: `${LIVE}#/learn/${first.id}` }, async (page) => {
+    page.expectNetworkErrors = true;
+    page.playground = async () => null;
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+    await page.go('#run');
+    assert.deepEqual(events(page), []);
+    await page.evaluate(() => dispatchEvent(new Event('pageshow'))); // back again
+    await page.go('#run');
+    assert.deepEqual(events(page), COUNTER ? ['playground-unavailable'] : []);
+  });
+  on('does not hold up the page when the counter never answers', { url: SITE }, async (page) => {
+    page.stallCounter = true;
+    await page.reload(LIVE); // waits for the page to finish loading
+    assert.equal(await page.evaluate(() => document.readyState), 'complete');
+  });
+  on('counts a failing Playground once per press, but not code that does not compile', { url: `${LIVE}#/learn/structs/methods` }, async (page) => {
+    await page.go('#check');
+    page.playground = async () => ({ status: 429, body: 'no' });
+    page.expectNetworkErrors = true;
+    const seen = () => events(page).filter((e) => e === 'playground-unavailable').length;
+    assert.equal(seen(), 0);
+    await page.go('#check'); // sends two requests
+    await page.until(() => /too many requests/.test(document.getElementById('result').innerText));
+    assert.equal(seen(), expected);
+    await page.go('#run');
+    assert.equal(seen(), 2 * expected);
+  });
+  on('does not count any other address', { url: SITE }, async (page) => {
+    await page.visit(`#/learn/${first.id}`);
+    assert.equal(page.visits.length, 0);
+    await page.visit('#/');
+    assert.doesNotMatch(await page.text('body'), /GoatCounter/);
+  });
+  test('a blocked counter changes nothing for the learner', async () => {
+    const page = await chrome.open({ url: SITE });
+    page.expectNetworkErrors = true;
+    page.blockCounter = true;
+    await page.reload(`${LIVE}#/learn/${first.id}`);
+    await page.write(first.solution);
+    await page.go('#check');
+    assert.match(await page.text('.verdict'), /Lesson complete/);
+    assert.equal(page.visits.length, 2 * expected); // the visit, and the chapter started
+    assert.deepEqual(await page.close(), []);
   });
 });
 

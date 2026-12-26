@@ -5,7 +5,7 @@
 A free, interactive Rust course in a single HTML page: 16 chapters, 55 puzzles and 15 quizzes. There
 is nothing to install and no account.
 
-Open `index.html` in a browser to use it. You need an internet connection to run code.
+**[Start the course](https://moeenzarrinfam.github.io/rustractive/)**, or open `index.html` in a browser. You need an internet connection to run code.
 
 ## How it works
 
@@ -17,6 +17,28 @@ Progress and drafts are saved in the learner's browser. To continue in another
 browser, press Download progress on the home page, then Upload progress in the other one. The file is
 added to what is already there. Clearing the browser's site data erases everything, and so does Reset
 progress.
+
+The published course uses [GoatCounter](https://www.goatcounter.com/) to count the things below. Each is one
+invisible image: no cookies, no outside script, and never the learner's code or what is in their progress
+file. Like any web request, it does show GoatCounter the visitor's IP address and browser details. GoatCounter
+[says](https://www.goatcounter.com/privacy) it uses them for totals, such as visits per country, and never saves
+the IP address.
+
+| Counted as | When |
+| --- | --- |
+| `/rustractive` | The course is opened |
+| `chapter-started/<chapter>` | A learner first changes, resets or checks code in a chapter, or passes its quiz |
+| `chapter-finished/<chapter>` | The last missing step of a chapter is done |
+| `progress-restored` | A progress file is added. The chapters in it are not counted again |
+| `playground-unavailable` | Run or Check fails because the Playground is down or refuses the request |
+
+By default GoatCounter counts the same thing from the same visitor once in 8 hours, so these are closer to numbers
+of people than of clicks. Chapters are counted again in another browser, or after Reset progress. Some
+things are missed: learners who are offline or block the counter, and chapters in browsers that refuse to
+save progress. A run that takes too long is not counted as a Playground failure.
+
+Local copies and versions published elsewhere are not counted. To count your own version, change both
+`COUNTER` and `HOST` in `src/counter.js`, then rebuild. An empty `COUNTER` switches counting off.
 
 The Playground is a free service run by others. If it is down or limits requests, lessons can still be
 read but code can't run. `src/playground.js` is the only file that knows about it, so another way of

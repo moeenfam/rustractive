@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { buildPage } from '../../build.js';
+import { COUNTER, counterUrl } from '../../src/counter.js';
 import { crab, favicon } from '../../src/crab.js';
 import { EMPTY, makeStore } from '../../src/state.js';
 import { errorView, homeView, lessonView, playgroundView, quizView } from '../../src/views.js';
@@ -86,12 +87,13 @@ describe('index.html', () => {
     const claws = favicon.match(/<g fill="url\(#shell\)">[\s\S]*?<\/g>/)[0];
     assert.ok(crab.includes(claws));
   });
-  test('allows only its own script and only the Playground', () => {
+  test('allows only its own script, the Playground and the visit counter', () => {
     const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
     const policy = html.match(/Content-Security-Policy" content="([^"]*)"/)[1];
     assert.ok(policy.includes(`script-src 'sha256-${createHash('sha256').update(script).digest('base64')}'`));
     assert.match(policy, /default-src 'none'/);
     assert.match(policy, /connect-src https:\/\/play\.rust-lang\.org;/);
+    assert.equal(policy.match(/img-src ([^;]*);/)[1], COUNTER ? `'self' ${counterUrl(COUNTER)}` : "'self'");
   });
   test('loads nothing but its icon', () => {
     const head = html.slice(0, html.indexOf('</head>'));

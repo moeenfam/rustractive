@@ -57,8 +57,6 @@ describe('saved progress', () => {
     store.saveDraft('a/b', 'code');
     store.finish('a/b');
     assert.deepEqual([store.isEmpty, store.last, store.draft('a/b'), store.isDone('a/b')], [false, 'a/b', 'code', true]);
-    store.dropDraft('a/b');
-    assert.deepEqual([store.draft('a/b'), store.isDone('a/b')], [null, true]);
   });
   test('finishing twice keeps the first date', () => {
     const { store, saves } = open();

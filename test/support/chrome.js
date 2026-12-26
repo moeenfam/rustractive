@@ -8,6 +8,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { execute } from './playground.js';
 import { root } from './course.js';
+import { COUNTER, HOST, counterUrl } from '../../src/counter.js';
 
 const CHROME = [
   process.env.CHROME,
@@ -17,6 +18,7 @@ const CHROME = [
 ].find((f) => f && existsSync(f));
 
 export const SITE = 'https://learner.example/rustractive/';
+export const LIVE = `https://${HOST}/rustractive/`;
 const FILE = new URL(`file://${path.join(root, 'index.html')}`).href;
 const html = readFileSync(path.join(root, 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -70,15 +72,21 @@ export async function launch() {
       const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
       const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
       const tell = (method, params) => send(method, params, sessionId);
-      const page = { problems: [], requests: [], playground };
+      const page = { problems: [], requests: [], visits: [], playground };
 
       async function route({ requestId, request, resourceType }) {
         const reply = (responseCode, type, body, headers = []) => tell('Fetch.fulfillRequest', {
           requestId, responseCode, body: Buffer.from(body).toString('base64'), responseHeaders: [{ name: 'Content-Type', value: type }, ...headers],
         });
-        if (request.url.split(/[?#]/)[0] === SITE) return reply(200, 'text/html; charset=utf-8', html);
-        if (request.url === `${SITE}favicon.svg`) return reply(200, 'image/svg+xml', readFileSync(path.join(root, 'favicon.svg')));
+        if ([SITE, LIVE].includes(request.url.split(/[?#]/)[0])) return reply(200, 'text/html; charset=utf-8', html);
+        if ([`${SITE}favicon.svg`, `${LIVE}favicon.svg`].includes(request.url)) return reply(200, 'image/svg+xml', readFileSync(path.join(root, 'favicon.svg')));
         if ([FILE, new URL('favicon.svg', FILE).href].includes(request.url.split(/[?#]/)[0])) return tell('Fetch.continueRequest', { requestId });
+        if (COUNTER && request.url.split('?')[0] === counterUrl(COUNTER)) {
+          page.visits.push(request);
+          if (page.stallCounter) return undefined;
+          if (page.blockCounter) return tell('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
+          return reply(200, 'image/gif', Buffer.from('R0lGODlhAQABAAAAACwAAAAAAQABAAA=', 'base64'));
+        }
         if (request.url === 'https://play.rust-lang.org/execute') {
           const cors = [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Access-Control-Allow-Headers', value: 'content-type' }];
           if (request.method === 'OPTIONS') return reply(200, 'text/plain', '', cors);

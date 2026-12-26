@@ -8,6 +8,7 @@ import { startIde } from './ide.js';
 import { startQuiz } from './quiz-page.js';
 import { runRust, shareRuns } from './playground.js';
 import { packProgress, readProgress } from './transfer.js';
+import { imageUrl, isCounted } from './counter.js';
 
 const KEY = 'rustractive-progress';
 const { files, sources, puzzles } = JSON.parse(document.getElementById('course-data').textContent);
@@ -29,30 +30,64 @@ function write(state) { localStorage.setItem(KEY, JSON.stringify(state)); }
 const fresh = () => { store = makeStore(readSaved(), write); return store; };
 const quietly = (fn) => { try { fn(); } catch { /* storage is full or switched off */ } };
 
+/** Counts a visit or an event. If it is blocked or fails, nothing else notices. */
+function count(event) {
+  if (isCounted(location.hostname)) Object.assign(new Image(), { referrerPolicy: 'no-referrer', src: imageUrl(event, Date.now()) });
+}
+
+/** Saves a change to a step, and counts its chapter if that started or finished it. */
+function record(id, change) {
+  const [slug] = id.split('/');
+  const steps = course.steps.filter((s) => s.id.startsWith(`${slug}/`)); // none for the playground page
+  const look = () => ({
+    started: steps.some((s) => store.isDone(s.id) || store.draft(s.id) !== null),
+    finished: steps.length > 0 && steps.every((s) => store.isDone(s.id)),
+  });
+  fresh();
+  const before = look();
+  change(store);
+  const after = look();
+  for (const what of ['started', 'finished']) if (after[what] && !before[what]) count(`chapter-${what}/${slug}`);
+}
+const finish = (id) => quietly(() => record(id, (s) => s.finish(id)));
+
+/** Waits for the Playground, and counts the times it could not run the code. Some browsers also stop a request when the page is left. */
+let leaving = false;
+addEventListener('pagehide', () => { leaving = true; });
+addEventListener('pageshow', () => { leaving = false; });
+const running = (result) => result.catch((e) => { if (!leaving) count('playground-unavailable'); throw e; });
+
 const api = {
-  run: ({ code }) => runs.run(code),
+  run: ({ code }) => running(runs.run(code)),
   async check({ lesson, code }) {
     // Save before waiting: by the time the answer arrives, the learner may have newer code.
-    quietly(() => fresh().saveDraft(lesson, code));
-    const result = await checkLesson(lessonOf(lesson), code);
-    if (result.passed) quietly(() => fresh().finish(lesson));
+    quietly(() => record(lesson, (s) => s.saveDraft(lesson, code)));
+    const result = await running(checkLesson(lessonOf(lesson), code));
+    if (result.passed) finish(lesson);
     return result;
   },
-  draft({ lesson, code }) { fresh().saveDraft(lesson, code); return { saved: true }; },
-  reset({ lesson }) { quietly(() => fresh().dropDraft(lesson)); return { code: lesson === 'playground' ? PLAYGROUND : lessonOf(lesson).starter }; },
+  draft({ lesson, code }) { record(lesson, (s) => s.saveDraft(lesson, code)); return { saved: true }; },
+  reset({ lesson }) {
+    const starter = lesson === 'playground' ? PLAYGROUND : lessonOf(lesson).starter;
+    // Saved rather than deleted, or the chapter would count as started again.
+    quietly(() => record(lesson, (s) => s.saveDraft(lesson, starter)));
+    return { code: starter };
+  },
   solution: ({ lesson }) => ({ code: lessonOf(lesson).solution }),
   quiz({ chapter, answers }) {
     const result = gradeQuiz(course.chapters.find((c) => c.slug === chapter), answers);
-    if (result.passed) quietly(() => fresh().finish(`${chapter}/quiz`));
+    if (result.passed) finish(`${chapter}/quiz`);
     return result;
   },
   explain: ({ code }) => ({ html: `<p>Rust has an official explanation of this error, with examples.</p><p><a href="https://doc.rust-lang.org/error_codes/${code}.html" target="_blank" rel="noreferrer">Read about ${code}</a></p>` }),
 };
 const post = async (name, body) => api[name](body);
 
+const counted = isCounted(location.hostname) ? ' <a href="https://www.goatcounter.com/" target="_blank" rel="noreferrer">GoatCounter</a> counts visits, chapters started and finished, uploaded progress files and times the Playground fails. It uses no cookies and never receives your code. Like any website, it sees your IP address and browser details. It uses them for totals, such as visits per country, and says it never saves your IP address (<a href="https://www.goatcounter.com/privacy" target="_blank" rel="noreferrer">its privacy page</a>).' : '';
+
 const site = {
   version: 'Rust Playground',
-  note: 'Free to use, with no account. When you press Run or Check, your code is sent to the <a href="https://play.rust-lang.org/" target="_blank" rel="noreferrer">Rust Playground</a>, which compiles and runs it. Your progress is saved only in this browser. You may share and adapt the course with credit, but not commercially, under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="license noreferrer">CC BY-NC-SA 4.0</a>. This is an independent course, not affiliated with the Rust project or the Rust Foundation.',
+  note: `Free to use, with no account. When you press Run or Check, your code is sent to the <a href="https://play.rust-lang.org/" target="_blank" rel="noreferrer">Rust Playground</a>, which compiles and runs it. Your progress is saved only in this browser.${counted} You may share and adapt the course with credit, but not commercially, under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="license noreferrer">CC BY-NC-SA 4.0</a>. This is an independent course, not affiliated with the Rust project or the Rust Foundation.`,
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -78,6 +113,7 @@ async function upload(file) {
   } catch (e) { tell(e.message); return; }
   const add = () => {
     try { fresh().merge(found); } catch { tell('Could not save the progress. This browser may be out of space, or not allow saving.'); return; }
+    count('progress-restored');
     show();
     document.getElementById('upload').focus();
     const done = course.steps.filter((s) => store.isDone(s.id)).length;
@@ -152,3 +188,9 @@ function show() {
 }
 addEventListener('hashchange', show);
 show();
+// One visit per page load, after everything else, so a slow counter can't hold up the page.
+// Browsers may also load a page before anyone asks for it. That only counts once it is shown.
+addEventListener('load', () => {
+  if (document.prerendering) document.addEventListener('prerenderingchange', () => count(), { once: true });
+  else count();
+});
