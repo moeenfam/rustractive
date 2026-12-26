@@ -80,6 +80,16 @@ The rules still apply: one writer or many readers. If you break them, the progra
 
 Together, `Rc<RefCell<T>>` gives you a value with several owners that any of them can change. Use it when the simpler tools won't do, not as your first choice.
 
+Watch out for circles. If a parent holds an `Rc` to its child, and the child one to its parent, both counts stay above 0 and neither is ever freed. Let one of them hold a `Weak` instead. It points to the value without owning it:
+
+```rust
+use std::rc::{Rc, Weak};
+
+let parent = Rc::new(String::from("Ada"));
+let link: Weak<String> = Rc::downgrade(&parent); // the count stays 1
+link.upgrade(); // Some(...), or None once the parent is gone
+```
+
 ### Task
 - Complete `add`, which puts an item in the shared cart
 - In `main`, let `phone` and `laptop` share one cart
@@ -96,6 +106,7 @@ Inside `add`, use `self.cart.borrow_mut().push(...)`. In `main`, give each devic
 - `Box` puts a value on the heap and has a fixed size
 - `Rc` lets several owners share one value
 - `RefCell` checks the borrowing rules while the program runs
+- `Weak` points to an `Rc` value without owning it, which prevents circles
 - Start with plain ownership, and reach for these only when you need them
 
 ## Quiz

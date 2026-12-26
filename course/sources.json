@@ -1,4 +1,8 @@
 {
+  "parts": [
+    { "first": "hello-rust", "title": "Learn Rust", "about": "From your first program to a project of your own." },
+    { "first": "stack-and-heap", "title": "Rust in depth", "about": "See what happens underneath. For when you know the basics and want to understand why Rust works this way." }
+  ],
   "general": [
     { "title": "The Rust Programming Language", "url": "https://doc.rust-lang.org/book/", "about": "The official book, free to read online. The best next step after any chapter here." },
     { "title": "The Rust Book, interactive edition", "url": "https://rust-book.cs.brown.edu/", "about": "Brown University's version, with quizzes and diagrams of ownership." },
@@ -27,6 +31,17 @@
     "smart-pointers": [["The Rust Book: Smart pointers", "https://doc.rust-lang.org/book/ch15-00-smart-pointers.html"], ["Rust by Example: Rc", "https://doc.rust-lang.org/rust-by-example/std/rc.html"]],
     "concurrency": [["The Rust Book: Fearless concurrency", "https://doc.rust-lang.org/book/ch16-00-concurrency.html"], ["Rust by Example: Threads", "https://doc.rust-lang.org/rust-by-example/std_misc/threads.html"]],
     "modules-and-tests": [["The Rust Book: Packages, crates and modules", "https://doc.rust-lang.org/book/ch07-00-managing-growing-projects-with-packages-crates-and-modules.html"], ["The Rust Book: Writing automated tests", "https://doc.rust-lang.org/book/ch11-00-testing.html"]],
-    "project-calculator": [["Crafting Interpreters, a free book on building languages", "https://craftinginterpreters.com/"]]
+    "project-calculator": [["Crafting Interpreters, a free book on building languages", "https://craftinginterpreters.com/"]],
+    "everyday-traits": [["Rust by Example: From and Into", "https://doc.rust-lang.org/rust-by-example/conversion/from_into.html"], ["Standard library: operators", "https://doc.rust-lang.org/std/ops/index.html"]],
+    "input-and-files": [["The Rust Book: A command line program", "https://doc.rust-lang.org/book/ch12-00-an-io-project.html"], ["Rust by Example: File I/O", "https://doc.rust-lang.org/rust-by-example/std_misc/file.html"]],
+    "cargo": [["The Cargo Book", "https://doc.rust-lang.org/cargo/"], ["The Cargo Book: Specifying dependencies", "https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html"]],
+    "stack-and-heap": [["The Rust Book: What is ownership?", "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"], ["Rust by Example: Box, stack and heap", "https://doc.rust-lang.org/rust-by-example/std/box.html"]],
+    "strings-in-depth": [["The Rust Book: Storing text", "https://doc.rust-lang.org/book/ch08-02-strings.html"], ["Standard library: String", "https://doc.rust-lang.org/std/string/struct.String.html"]],
+    "borrow-checker": [["The Rust Book: References and borrowing", "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html"], ["The Rustonomicon: Splitting borrows", "https://doc.rust-lang.org/nomicon/borrow-splitting.html"]],
+    "behind-the-scenes": [["The Rust Book: Deref", "https://doc.rust-lang.org/book/ch15-02-deref.html"], ["The Rust Performance Book", "https://nnethercote.github.io/perf-book/"]],
+    "threads-in-depth": [["The Rust Book: Send and Sync", "https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html"], ["Rust Atomics and Locks, a free online book", "https://marabos.nl/atomics/"]],
+    "macros": [["The Rust Book: Macros", "https://doc.rust-lang.org/book/ch20-05-macros.html"], ["The Little Book of Rust Macros", "https://veykril.github.io/tlborm/"]],
+    "unsafe": [["The Rust Book: Unsafe Rust", "https://doc.rust-lang.org/book/ch20-01-unsafe-rust.html"], ["The Rustonomicon", "https://doc.rust-lang.org/nomicon/"]],
+    "project-vec": [["The Rustonomicon: Implementing Vec", "https://doc.rust-lang.org/nomicon/vec/vec.html"], ["Asynchronous Programming in Rust, a free book", "https://rust-lang.github.io/async-book/"]]
   }
 }

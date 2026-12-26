@@ -1,5 +1,5 @@
 # Collections
-Work with lists, text and lookup tables that grow while your program runs.
+Work with lists, text, lookup tables, sets and queues, and learn which one to pick.
 
 ## vectors | Vectors
 An array has a fixed length. A **vector**, `Vec<T>`, can grow and shrink:
@@ -88,7 +88,7 @@ The `entry` method handles "update it, or start from a default" in one step:
 
 `or_insert` returns a mutable reference to the value, which is why there is a `*` in front.
 
-A `HashMap` has no fixed order. Use a `BTreeMap` when you want the keys sorted.
+A `HashMap` has no fixed order. The next lesson shows a map that keeps its keys sorted.
 
 ### Task
 - Complete `count_words` so that it counts how often each word appears
@@ -102,10 +102,89 @@ cat: 1
 ### Hint
 The keys are `String`, but `split_whitespace` gives you `&str`. Convert with `word.to_string()`.
 
+## sets-and-sorted-maps | Sets and sorted maps
+A `HashSet<T>` holds each value only once. Use it to answer "have I seen this before?", because it stays quick even with many values:
+
+```rust
+use std::collections::HashSet;
+
+let mut guests = HashSet::new();
+guests.insert("Ada");      // true, she is new
+guests.insert("Ada");      // false, she was already there
+guests.contains("Alan");   // false
+```
+
+A `BTreeMap<K, V>` works like a `HashMap`, but always keeps its keys in order. That also lets you ask for a part of it with `range`:
+
+```rust
+use std::collections::BTreeMap;
+
+let mut trains = BTreeMap::new();
+trains.insert(17, "Paris");
+trains.insert(9, "Rome");
+for (hour, city) in &trains { println!("{hour}: {city}"); }  // 9, then 17
+for (hour, city) in trains.range(12..=20) { println!("{hour}: {city}"); }  // only 17
+```
+
+If you don't need the order, choose `HashMap`, which is usually faster. There is a sorted set too, called `BTreeSet`.
+
+### Task
+- Complete `seen_again`. Each time a ticket turns up that was there before, add it to `again`
+- Complete `between` so it returns the names with a score from `low` up to and including `high`, lowest score first
+
+### Output
+```
+Seen again: [4, 9]
+50 to 80: ["Alan", "Ada"]
+```
+
+### Hint
+`seen.insert(*ticket)` adds the ticket and also tells you if it was new. In `between`, loop over `board.range(low..=high)` and push `name.clone()`.
+
+## queues | Queues, and choosing a collection
+In a `Vec`, taking out the first item means that all the others have to move up one place. A `VecDeque<T>` is quick at both ends, which makes it right for a queue. You say it "vec deck":
+
+```rust
+use std::collections::VecDeque;
+
+let mut songs = VecDeque::new();
+songs.push_back("Hello");
+songs.push_back("Halo");
+songs.push_front("Help!");  // plays next
+songs.pop_front();          // Some("Help!")
+```
+
+Now you know the main collections. This is how to choose:
+
+- `Vec`: a list, in the order you added things
+- `HashMap`: look things up by key
+- `BTreeMap`: the same, with the keys sorted
+- `HashSet`: each value only once
+- `BTreeSet`: each value only once, and sorted
+- `VecDeque`: add and remove at both ends
+
+Not sure? Start with a `Vec` or a `HashMap`, and switch when you have a reason to.
+
+### Task
+- Complete `join`. New customers go to the back of the line, and urgent ones go to the front
+- Complete `serve` so it takes out the customer at the front and returns the name. If nobody is waiting, it returns `None`
+
+### Output
+```
+Serving Grace
+Serving Ada
+Serving Alan
+```
+
+### Hint
+`pop_front` already returns an `Option`, so `serve` needs only one line. The line holds `String` values, so convert the name with `name.to_string()`.
+
 ## Recap
 - `Vec` is a list that can grow, and `get` returns an `Option`
 - Use `chars()` to go through text, because a character can take several bytes
 - `entry(key).or_insert(0)` updates a map or starts from a default
+- A `HashSet` keeps each value once, and a `BTreeMap` keeps its keys sorted
+- `VecDeque` is quick at both ends. When in doubt, start with `Vec` or `HashMap`
 
 ## Quiz
 ? What does `items.get(10)` return if there are only 3 items?
@@ -123,3 +202,13 @@ The keys are `String`, but `split_whitespace` gives you `&str`. Convert with `wo
 ( ) `true` if the key was new
 (x) A mutable reference to the value
 = You can change the value through that reference, for example with `*... += 1`.
+? You want to print a price list with the product names from A to Z. Which collection keeps them that way for you?
+( ) `HashMap`
+(x) `BTreeMap`
+( ) `VecDeque`
+= A `BTreeMap` always goes through its keys in order. A `HashMap` has no fixed order.
+? You read a long list of visitors and want to know if each one has been here before. What fits best?
+(x) A `HashSet` of the visitors so far
+( ) A `Vec` that you search from the start each time
+( ) A `VecDeque`
+= A `HashSet` finds a value quickly however many it holds. Searching a `Vec` takes longer as it grows.

@@ -37,7 +37,8 @@ export function homeView({ course, store, site }) {
 ${course.chapters.map((c) => {
     const steps = course.steps.filter((s) => s.id.startsWith(`${c.slug}/`));
     const n = steps.filter((s) => store.isDone(s.id)).length;
-    return `<section class="chapter" id="${c.slug}">
+    const part = c.part ? `<header class="part"><h2>${esc(c.part.title)}</h2><p>${esc(c.part.about)}</p></header>\n` : '';
+    return `${part}<section class="chapter" id="${c.slug}">
   <div class="about"><span class="num" aria-hidden="true">${c.number}</span><div><h2>${esc(c.title)}</h2><p>${inline(c.summary)}</p><p class="count">${n} of ${steps.length} done</p></div></div>
   <ol>${steps.map((s) => `<li><a href="#${s.url}">${mark(store.isDone(s.id))}<span>${esc(s.id.endsWith('/quiz') ? 'Quiz' : s.title)}</span></a></li>`).join('')}</ol>
 </section>`;

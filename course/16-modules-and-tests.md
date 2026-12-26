@@ -56,6 +56,14 @@ mod tests {
 
 `#[cfg(test)]` leaves the module out of your normal program. In a project you run all the tests with `cargo test`.
 
+To find out what went wrong, look at the message first. A panic names the file and the line. Then print what your code really sees with `dbg!`, which shows the line, the expression and its value:
+
+```rust
+let total = dbg!(price * 2) + 1; // [src/main.rs:4:13] price * 2 = 40
+```
+
+It hands the value on, so you can put it around part of a line. Remove it when you're done.
+
 You'll use `assert!(condition)` and `assert_eq!(left, right)` most often. Good tests look at the edges: empty input, zero, and the values on either side of a limit.
 
 ### Task

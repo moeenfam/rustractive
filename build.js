@@ -47,7 +47,7 @@ export function buildPage() {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src ${["'self'", counterUrl(COUNTER)].filter(Boolean).join(' ')}; connect-src https://play.rust-lang.org; base-uri 'none'; form-action 'none'">
 <title>Rustractive: learn Rust by solving puzzles</title>
-<meta name="description" content="A free, interactive Rust course in your browser: ${course.lessons.length} short puzzles with instant feedback, from Hello World to a working calculator.">
+<meta name="description" content="A free, interactive Rust course in your browser: ${course.lessons.length} short puzzles with instant feedback, from Hello World to building your own Vec.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>
 ${read('src/style.css')}</style>

@@ -1,0 +1,1 @@
+#[test] fn raises_scores_and_writes_them_down() { let mut g = Game { players: vec![Player { name: "x".to_string(), score: 4 }], log: vec!["start".to_string()] }; g.next_round(); assert_eq!(g.players[0].score, 5); assert_eq!(g.log, ["start", "x: 5"]); }

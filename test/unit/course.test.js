@@ -29,6 +29,13 @@ describe('content', () => {
   test('every quiz question has a choice and an explanation', () => {
     for (const c of course.chapters) for (const q of c.quiz) assert.ok(q.options.length > 1 && q.why, `${c.slug}: ${q.text}`);
   });
+  test('the parts start at real chapters, and the home page shows them in order', () => {
+    const starts = source.sources.parts.map((p) => course.chapters.findIndex((c) => c.slug === p.first));
+    assert.equal(starts[0], 0);
+    assert.ok(starts.every((n, i) => i === 0 || n > starts[i - 1]), String(starts));
+    const { body } = homeView({ course, store: makeStore(structuredClone(EMPTY), () => {}), site: {} });
+    for (const p of source.sources.parts) assert.match(body, new RegExp(`<h2>${p.title}</h2>[^\\n]*\\n<section class="chapter" id="${p.first}"`));
+  });
   test('the README states the real numbers', () => {
     const quizzes = course.chapters.filter((c) => c.quiz.length).length;
     assert.ok(read('README.md').includes(`${course.chapters.length} chapters, ${course.lessons.length} puzzles and ${quizzes} quizzes`));
@@ -48,7 +55,7 @@ describe('pages', () => {
     const ids = [...body.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${title}: repeated id`);
     assert.equal(count(body, /<h1[ >]/g), 1, `${title}: one main heading`);
-    assert.doesNotMatch(body, /undefined|\[object|NaN/, title);
+    assert.doesNotMatch(body, /undefined(?! behaviour)|\[object|NaN/, title);
   }
   test('every lesson', () => { for (const lesson of course.lessons) sound(lessonView({ ...context, lesson })); });
   test('every quiz', () => { for (const chapter of course.chapters.filter((c) => c.quiz.length)) sound(quizView({ ...context, chapter })); });

@@ -90,7 +90,9 @@ Time to combine functions, conditions and loops in a classic exercise.
 
 The remainder operator `%` tells you whether one number divides another: `n % 3 == 0` is true for 3, 6, 9 and so on.
 
-Your function returns a `String`, which is text the program owns and can build while it runs. Make one from a fixed piece of text with `String::from("Fizz")`, and from a number with `n.to_string()`. The ownership chapter explains why there are two kinds of text.
+Rust has two kinds of text. A fixed piece such as `"Fizz"` is part of your program, and its type is `&str`. A `String` is text that your program makes while it runs. Turning the number 7 into text makes something new, so `fizzbuzz` returns a `String` every time.
+
+Make one from a fixed piece with `String::from("Fizz")`, and from a number with `n.to_string()`. You'll learn how both work in memory in the chapter Strings in depth.
 
 ### Task
 - `fizzbuzz` returns `Fizz` for multiples of 3, `Buzz` for multiples of 5 and `FizzBuzz` for multiples of both

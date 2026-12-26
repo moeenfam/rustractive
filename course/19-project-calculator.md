@@ -93,7 +93,9 @@ A minus sign in front of a factor simply means "the next factor, negated". A fun
 The minus is one arm: `Some(Symbol('-')) => Ok(-self.factor()?)`. After `expression()` returns in `calculate`, `parser.peek().is_some()` means there is input left.
 
 ## Recap
-You've built a small language, and used nearly every idea in this course to do it. To keep going, try one of these in the playground:
+You've built a small language, and used nearly every idea so far to do it. You can now write real programs in Rust, so this is a good place to stop and make something of your own. The next part, Rust in depth, is there when you want to know what happens underneath.
+
+To keep going with the calculator, try one of these in the playground:
 
 - Add `^` for powers. It needs its own level between `term` and `factor`
 - Add variables, so that `x = 4` followed by `x * 2` gives 8. A `HashMap` can store them

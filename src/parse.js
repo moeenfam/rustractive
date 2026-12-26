@@ -61,6 +61,7 @@ export function parseCourse(files, sources, puzzles) {
     const [intro, ...parts] = split(top.body, '## ');
     const chapter = { number: i + 1, slug: file.replace(/^\d+-|\.md$/g, ''), title: top.head, summary: intro.body, quiz: [] };
     chapter.sources = sources.chapters[chapter.slug] ?? [];
+    chapter.part = sources.parts?.find((p) => p.first === chapter.slug) ?? null; // set on the first chapter of a part
     chapter.lessons = parts.filter((p) => !['Quiz', 'Recap'].includes(p.head)).map((p) => parseLesson(p.head, p.body, chapter, puzzles));
     chapter.recap = parts.find((p) => p.head === 'Recap')?.body ?? '';
     const quiz = parts.find((p) => p.head === 'Quiz');

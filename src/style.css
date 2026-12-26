@@ -51,6 +51,9 @@ progress::-moz-progress-bar { background: var(--coral); }
 .chapters { padding-block: 20px 72px; }
 .chapter { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 40px; padding-block: 34px; border-bottom: 1px solid var(--line); scroll-margin-top: 12px; }
 .chapter:last-child { border: 0; }
+.part { padding-block: 44px 14px; border-bottom: 1px solid var(--line); }
+.part h2 { font-size: 32px; font-weight: 800; }
+.part p { color: var(--soft); max-width: 60ch; margin-top: 6px; }
 .about { display: flex; gap: 20px; }
 .num { flex: none; width: 1.5em; font-size: 40px; font-weight: 800; line-height: 1; color: light-dark(#d9482a, var(--coral)); font-variant-numeric: tabular-nums; }
 .chapter h2 { font-size: 24px; margin-bottom: 8px; }
