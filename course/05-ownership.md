@@ -18,7 +18,7 @@ println!("{a}"); // error: borrow of moved value: `a`
 
 If two variables owned the same memory, both would try to free it. Moving prevents that. When you do want two independent copies, ask for one with `a.clone()`.
 
-Small, simple values such as numbers, `bool` and `char` are **copied** instead, so they are never moved away from you.
+Small, simple values such as numbers, `bool` and `char` (one character, such as `'a'`) are **copied** instead, so they are never moved away from you.
 
 ### Task
 - Run the program and read the error
@@ -73,22 +73,23 @@ To let a function change a value it doesn't own, lend it a **mutable reference**
 
 ```rust
 fn add_topping(pizza: &mut String) {
-    pizza.push_str(" + olives");
+    *pizza += " + olives";
 }
 
 let mut pizza = String::from("margherita");
 add_topping(&mut pizza);
+println!("{pizza}"); // margherita + olives
 ```
 
-At any moment you can have **either** one mutable reference **or** any number of shared ones, never both. So nobody can change data while someone else is reading it. The compiler enforces this, which rules out a whole family of bugs.
-
-To reach the value behind a reference to a number, use `*`:
+The `*` means "the value behind the reference". So `*pizza += " + olives"` adds text to the end of the `String` that was lent. It works the same way for numbers:
 
 ```rust
 fn double(n: &mut i32) {
     *n *= 2;
 }
 ```
+
+At any moment you can have **either** one mutable reference **or** any number of shared ones, never both. So nobody can change data while someone else is reading it. The compiler enforces this, which rules out a whole family of bugs.
 
 ### Task
 - Complete `add_bonus` so that it adds `bonus` to the score it was lent
@@ -102,7 +103,7 @@ See you soon - Ada
 ```
 
 ### Hint
-`*score += bonus;` changes the number behind the reference. Methods such as `push_str` follow the reference for you, so they need no `*`.
+`*score += bonus;` changes the number behind the reference. `+=` also adds text to the end of a `String`. The longer `*letter = *letter + " - Ada"` doesn't work, because it tries to move the text out of the reference.
 
 ## slices | Slices
 A **slice** borrows part of a collection. `&str` is a slice of text, and `&[i32]` is a slice of numbers.
@@ -117,11 +118,11 @@ let hello = &text[0..5];
 
 Leave out either end to go from the start or to the end: `&text[..5]`, `&text[6..]`. Text positions count bytes, not letters.
 
-A function that takes `&[i32]` works for arrays and vectors of any length. It is the natural choice when you only need to read a list.
+A function that takes `&[i32]` works for lists of any length. It is the natural choice when you only need to read a list.
 
 ### Task
 - Complete `hottest` so it returns the highest temperature in the slice (there is always at least one)
-- Complete `username` so it returns the part of an email address before the `@`, or all of the text if there is no `@`. `email.find('@')` is written for you
+- Complete `username` so it returns the part of an email address before the `@`, or all of the text if there is no `@`. The position where that part ends is worked out for you, in `end`
 - Look at `main`: the same function handles the whole week and only the last days
 
 ### Output
@@ -132,7 +133,7 @@ ferris
 ```
 
 ### Hint
-Looping over a slice gives you references. Write `for &t in temperatures` to get plain numbers. For the text, `&email[..position]` borrows everything before `position`.
+Looping over a slice gives you references. Write `for &t in temperatures` to get plain numbers. For the text, `&email[..end]` borrows everything before `end`.
 
 ## Recap
 - Every value has one owner and is freed when that owner goes away

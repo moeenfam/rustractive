@@ -10,10 +10,10 @@ fn hottest(temperatures: &[i32]) -> i32 {
 }
 
 fn username(email: &str) -> &str {
-    match email.find('@') {
-        Some(position) => &email[..position],
-        None => email,
-    }
+    // Where the @ is, or the end of the text if there is no @
+    let end = email.find('@').unwrap_or(email.len());
+
+    &email[..end]
 }
 
 fn main() {

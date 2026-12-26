@@ -5,7 +5,7 @@
 /** The site code chosen at goatcounter.com, spelled this way there. Empty switches counting off. */
 export const COUNTER = 'rustroactive';
 /** Only the published course is counted, not local copies, tests or other people's versions. Change it together with COUNTER. */
-export const HOST = 'moeenzarrinfam.github.io';
+export const HOST = 'moeenfam.github.io';
 
 export const counterUrl = (code) => (code ? `https://${code}.goatcounter.com/count` : null);
 

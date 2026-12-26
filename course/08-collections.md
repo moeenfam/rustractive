@@ -40,7 +40,7 @@ In `double_all`, `numbers` is already a mutable reference, so `for n in numbers`
 
 ```rust
 let mut line = String::new();
-line.push_str("tick");
+line.push_str("tick");             // adds text to the end
 line.push('!');                    // one character
 let both = format!("{line} {line}");
 ```

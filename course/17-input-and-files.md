@@ -74,7 +74,7 @@ Error: missing name
 ```
 
 ### Hint
-Start with `let mut name = None;` and `let mut loud = false;`, then go through `args` in a loop. At the end, `name.ok_or(String::from("missing name"))?` gives you the name or returns the error.
+Start with `let mut name = None;` and `let mut loud = false;`, then go through `args` in a loop. `arg.starts_with("--")` tells you whether a word is an option. At the end, `name.ok_or(String::from("missing name"))?` gives you the name or returns the error.
 
 ## files | Reading and writing files
 For whole files, two functions are enough:

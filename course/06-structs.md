@@ -56,6 +56,8 @@ The form of `self` tells you what the method does:
 - `&mut self` changes the value
 - `self` takes ownership, so the value is used up
 
+You don't need a `*` in `self.pages`. After a reference, a dot reaches the value behind it by itself, for fields and for methods.
+
 ### Task
 - Add `free(&self) -> u32`, which returns how many more liters fit in the tank
 - Add `fill(&mut self, liters: u32)`, which adds water. Anything that doesn't fit is spilled, so `level` never goes above `capacity`

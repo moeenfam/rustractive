@@ -3,7 +3,7 @@ fn add_bonus(score: &mut i32, bonus: i32) {
 }
 
 fn sign(letter: &mut String) {
-    letter.push_str(" - Ada");
+    *letter += " - Ada";
 }
 
 fn main() {

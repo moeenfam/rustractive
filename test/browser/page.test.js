@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { FILE, LIVE, SITE, launch } from '../support/chrome.js';
 import { COUNTER } from '../../src/counter.js';
 import { course } from '../support/course.js';
@@ -642,17 +643,28 @@ describe('the page', () => {
 describe('the visit counter', () => {
   // With no site code, the published page must count nothing.
   const expected = COUNTER ? 1 : 0;
+  const events = (page) => page.visits.map((v) => new URL(v.url).searchParams).filter((q) => q.get('e')).map((q) => q.get('p'));
+  /** Chrome may send a count a moment after the page has changed. Waits for all of them, and a little longer for one too many. */
+  const arrived = async (list, length) => {
+    for (const end = Date.now() + 5000; list().length < length && Date.now() < end;) await sleep(25);
+    await sleep(100);
+  };
+  const visited = async (page, n) => { await arrived(() => page.visits, n); assert.equal(page.visits.length, n); };
+  const counted = async (page, ...names) => {
+    const want = COUNTER ? names : [];
+    await arrived(() => events(page), want.length);
+    assert.deepEqual(events(page), want);
+  };
   on('counts one visit to the published course, and says so', { url: LIVE }, async (page) => {
     await page.visit(`#/learn/${first.id}`);
     await page.visit('#/');
-    assert.equal(page.visits.length, expected);
+    await visited(page, expected);
     assert.equal((await page.text('body')).includes('GoatCounter'), Boolean(COUNTER));
     for (const { url, headers } of page.visits) {
       assert.match(url, /\/count\?p=%2Frustractive&rnd=\d+$/);
       assert.equal(headers.Referer, undefined);
     }
   });
-  const events = (page) => page.visits.map((v) => new URL(v.url).searchParams).filter((q) => q.get('e')).map((q) => q.get('p'));
   const [chapter] = course.chapters;
   const steps = course.steps.filter((s) => s.id.startsWith(`${chapter.slug}/`));
   const nearly = { app: 'rustractive', version: 1, done: Object.fromEntries(steps.slice(0, -1).map((s) => [s.id, '2026-12-25T10:00:00.000Z'])), drafts: {}, last: null };
@@ -663,7 +675,7 @@ describe('the visit counter', () => {
       writeFileSync(file, JSON.stringify(nearly));
       await page.choose('#upload', file);
       await page.until(() => /Progress added/.test(document.getElementById('moved').textContent));
-      assert.deepEqual(events(page), COUNTER ? ['progress-restored'] : []);
+      await counted(page, 'progress-restored');
       await page.visit(`#${steps.at(-1).url}`);
       for (let time = 0; time < 2; time++) {
         for (const [i, q] of chapter.quiz.entries()) await page.click(`fieldset[data-q="${i}"] input[value="${q.answer}"]`);
@@ -672,11 +684,11 @@ describe('the visit counter', () => {
         await page.visit('#/');
         await page.visit(`#${steps.at(-1).url}`);
       }
-      assert.deepEqual(events(page), COUNTER ? ['progress-restored', `chapter-finished/${chapter.slug}`] : []);
+      await counted(page, 'progress-restored', `chapter-finished/${chapter.slug}`);
     } finally { rmSync(folder, { recursive: true }); }
   });
   on('counts a chapter as started once, at the first change to its code', { url: `${LIVE}#/learn/${first.id}` }, async (page) => {
-    assert.deepEqual(events(page), []); // only looking is not starting
+    await counted(page); // only looking is not starting
     for (const lesson of [first, second]) {
       await page.visit(`#/learn/${lesson.id}`);
       await page.write('fn main() { /* secret */ }');
@@ -688,7 +700,7 @@ describe('the visit counter', () => {
     await page.click('#reset');
     await page.click('#dialog-actions button');
     await page.until(() => /fearless/.test(document.getElementById('code').value));
-    assert.deepEqual(events(page), COUNTER ? [`chapter-started/${chapter.slug}`] : []);
+    await counted(page, `chapter-started/${chapter.slug}`);
     assert.ok(page.visits.every((v) => !v.url.includes('secret')));
   });
   on('does not count a chapter again after Reset', { url: `${LIVE}#/learn/${first.id}` }, async (page) => {
@@ -699,24 +711,27 @@ describe('the visit counter', () => {
     await page.click('#dialog-actions button');
     await page.until((s) => document.getElementById('code').value === s, first.starter);
     await wait();
-    assert.deepEqual(events(page), COUNTER ? [`chapter-started/${chapter.slug}`] : []);
+    await counted(page, `chapter-started/${chapter.slug}`);
   });
   on('waits until a page loaded in advance is shown', { url: LIVE, before: () => { Object.defineProperty(document, 'prerendering', { get: () => true }); } }, async (page) => {
     await page.visit('#/');
-    assert.equal(page.visits.length, 0);
+    await visited(page, 0);
+    const shown = Date.now();
     await page.evaluate(() => document.dispatchEvent(new Event('prerenderingchange')));
     await page.visit(`#/learn/${first.id}`);
-    assert.equal(page.visits.length, expected);
+    await visited(page, expected);
+    // Each count carries the time it was made, so one sent too early shows even if it arrives late.
+    for (const { url } of page.visits) assert.ok(Number(new URL(url).searchParams.get('rnd')) >= shown);
   });
   on('does not blame the Playground when the learner leaves', { url: `${LIVE}#/learn/${first.id}` }, async (page) => {
     page.expectNetworkErrors = true;
     page.playground = async () => null;
     await page.evaluate(() => dispatchEvent(new Event('pagehide')));
     await page.go('#run');
-    assert.deepEqual(events(page), []);
+    await counted(page);
     await page.evaluate(() => dispatchEvent(new Event('pageshow'))); // back again
     await page.go('#run');
-    assert.deepEqual(events(page), COUNTER ? ['playground-unavailable'] : []);
+    await counted(page, 'playground-unavailable');
   });
   on('does not hold up the page when the counter never answers', { url: SITE }, async (page) => {
     page.stallCounter = true;
@@ -727,19 +742,16 @@ describe('the visit counter', () => {
     await page.go('#check');
     page.playground = async () => ({ status: 429, body: 'no' });
     page.expectNetworkErrors = true;
-    const seen = () => events(page).filter((e) => e === 'playground-unavailable').length;
-    assert.equal(seen(), 0);
+    await counted(page, 'chapter-started/structs');
     await page.go('#check'); // sends two requests
     await page.until(() => /too many requests/.test(document.getElementById('result').innerText));
-    // The browser may send a count a moment after the answer is shown.
-    const reaches = async (n) => { for (let i = 0; i < 80 && seen() < n; i++) await new Promise((r) => { setTimeout(r, 25); }); assert.equal(seen(), n); };
-    await reaches(expected);
+    await counted(page, 'chapter-started/structs', 'playground-unavailable');
     await page.go('#run');
-    await reaches(2 * expected);
+    await counted(page, 'chapter-started/structs', 'playground-unavailable', 'playground-unavailable');
   });
   on('does not count any other address', { url: SITE }, async (page) => {
     await page.visit(`#/learn/${first.id}`);
-    assert.equal(page.visits.length, 0);
+    await visited(page, 0);
     await page.visit('#/');
     assert.doesNotMatch(await page.text('body'), /GoatCounter/);
   });
@@ -751,7 +763,7 @@ describe('the visit counter', () => {
     await page.write(first.solution);
     await page.go('#check');
     assert.match(await page.text('.verdict'), /Lesson complete/);
-    assert.equal(page.visits.length, 2 * expected); // the visit, and the chapter started
+    await visited(page, 2 * expected); // the visit, and the chapter started
     assert.deepEqual(await page.close(), []);
   });
 });
