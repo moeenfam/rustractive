@@ -78,6 +78,10 @@ Its code goes in `puzzles/<chapter>/<lesson>/`, where both names are the slugs:
 | `solution.rs` | One correct answer. You can run it with `rustc solution.rs && ./solution` |
 | `tests.rs` | `#[test]` functions, added below the learner's code. Each name becomes a label the learner sees |
 
+A puzzle can also have several files. Then `starter` and `solution` are folders, each with a `main.rs`,
+and the learner gets a list of files. The Playground takes one file, so `src/files.js` puts `mod legs;`
+and the file `legs.rs` together before the code is sent, and turns line numbers back afterwards.
+
 A `## Recap` section holds the chapter's key points, shown above its quiz. A `## Quiz` section uses
 `? question`, `( ) wrong`, `(x) right` and `= explanation`. `course/sources.json` lists the outside
 resources, and the parts that the home page divides the chapters into.

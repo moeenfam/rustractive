@@ -79,6 +79,16 @@ describe('pages', () => {
     assert.match(all.body, /You have finished the whole course/);
     assert.doesNotMatch(homeView({ ...context, site: undefined }).body, /site-note/);
   });
+  test('code from before a puzzle had several files comes with a note', () => {
+    const lesson = course.byId.get('how-rust-works/many-files');
+    const old = makeStore({ ...structuredClone(EMPTY), drafts: { [lesson.id]: 'fn main() {}' } }, () => {});
+    assert.match(lessonView({ ...context, store: old, lesson }).body, /press Reset/);
+    assert.doesNotMatch(lessonView({ ...context, lesson }).body, /press Reset/);
+  });
+  test('a puzzle with one file keeps a line that looks like the start of another', () => {
+    const mine = makeStore({ ...structuredClone(EMPTY), drafts: { [course.lessons[0].id]: 'a\n//- src/x.rs\nlast' } }, () => {});
+    assert.match(lessonView({ ...context, store: mine, lesson: course.lessons[0] }).body, /<textarea[^>]*>\na\n\/\/- src\/x\.rs\nlast</);
+  });
   test('saved code is shown safely', () => {
     const mine = makeStore({ ...structuredClone(EMPTY), drafts: { [course.lessons[0].id]: '</textarea><script>alert(1)</script>' } }, () => {});
     assert.doesNotMatch(lessonView({ ...context, store: mine, lesson: course.lessons[0] }).body, /<script/);

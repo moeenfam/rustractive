@@ -23,7 +23,9 @@ kitchen::order("soup");
 The fields of a struct are private too, even when the struct is `pub`. That lets a type protect its own rules.
 
 ### Task
-- Make the module usable from `main`, but keep the `celsius` field private
+The module is in its own file this time, `climate.rs`.
+
+- Make it usable from `main`, but keep the `celsius` field private
 - Add a public method `celsius(&self) -> f64` for reading it
 
 ### Output

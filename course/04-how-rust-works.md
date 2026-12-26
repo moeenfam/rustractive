@@ -141,12 +141,15 @@ fn main() {
 - `horn::honk` means "`honk`, inside `horn`"
 - `pub` makes a function public. Without it, only code inside `horn.rs` can use it
 
-You can also write a module in the same file, with curly braces where the semicolon was: `mod horn { ... }`. It works the same way, and we'll do that here because this editor has one file. Modules get their own chapter later on.
+You can also write a module in the same file, with curly braces where the semicolon was: `mod horn { ... }`. It works the same way. Modules get their own chapter later on.
 
 ### Task
-- `main` can't reach `legs::step` yet. Make it public
-- Add a second module called `battery`, with a public function `drain` that takes a `u32` and returns a `u32`
+This puzzle has more than one file. You'll find them in the list of files by the code.
+
+- `main` can't reach `legs::step` yet. Open `legs.rs` and make `step` public
+- Press **New file** and create `battery.rs`. In it, write a public function `drain` that takes a `u32` and returns a `u32`
 - `drain` takes 5 away from the charge, but never goes below 0
+- Load the new file in `main.rs`, as was done for `legs.rs`
 
 ### Output
 ```
@@ -157,7 +160,7 @@ At 5, with 95% left
 \bmod\s+battery\s*\{ => Has a module called `battery`
 
 ### Hint
-Follow the shape of `legs`. A `u32` can't go below 0, so handle a charge under 5 first: `if charge < 5 { 0 } else { charge - 5 }`.
+Write `mod battery;` at the top of `main.rs`. In `battery.rs` itself, you only write the function. A `u32` can't go below 0, so handle a charge under 5 first: `if charge < 5 { 0 } else { charge - 5 }`.
 
 ## Recap
 - The compiler checks your code, then turns it into a program that runs on its own

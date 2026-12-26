@@ -34,6 +34,150 @@ const on = (name, options, fn) => test(name, async () => {
 });
 const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
 
+describe('the list of files', () => {
+  const files = (page) => page.evaluate(() => [...document.querySelectorAll('#files button')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()));
+  const name = async (page, text) => {
+    await page.evaluate((t) => { document.getElementById('file-name').value = t; }, text);
+    await page.click('#name-form button');
+  };
+  on('solves a puzzle with several files', { url: at('how-rust-works/many-files') }, async (page) => {
+    assert.deepEqual(await files(page), ['main.rs', 'legs.rs']);
+    await page.click('[data-file="legs.rs"]');
+    assert.match(await page.code(), /^fn step/);
+    await page.write('pub fn step(position: i32) -> i32 {\n    position + 1\n}\n');
+    await page.click('#new-file');
+    await name(page, 'Battery!');
+    assert.match(await page.text('#name-problem'), /Use small letters/);
+    await name(page, 'legs');
+    assert.match(await page.text('#name-problem'), /already a file/);
+    await name(page, 'battery');
+    assert.equal(await page.text('#file'), 'battery.rs');
+    assert.deepEqual(await files(page), ['main.rs', 'battery.rs not used yet', 'legs.rs']);
+    await page.write('pub fn drain(charge: u32) -> u32 {\n    charge.saturating_sub(5) + ""\n}\n');
+    await page.click('[data-file="main.rs"]');
+    const main = await page.code();
+    await page.write(`mod battery;\n${main}`);
+    assert.deepEqual(await files(page), ['main.rs', 'battery.rs', 'legs.rs']);
+
+    await page.go('#run');
+    assert.match(await page.text('#result'), /line 2 of battery\.rs[\s\S]*battery\.rs:2:/);
+    assert.deepEqual(await files(page), ['main.rs', 'battery.rs error', 'legs.rs']);
+    await page.click('[data-in="battery.rs"]');
+    assert.equal(await page.text('#file'), 'battery.rs');
+    assert.equal(await page.text('.gutter .bad'), '2');
+    await page.write('pub fn drain(charge: u32) -> u32 {\n    charge.saturating_sub(5)\n}\n');
+    await page.go('#check');
+    assert.match(await page.text('.verdict'), /Lesson complete/);
+
+    await page.reload(at('how-rust-works/many-files'));
+    assert.deepEqual(await files(page), ['main.rs', 'battery.rs', 'legs.rs']);
+    await page.click('#reset');
+    assert.match(await page.text('#dialog-body'), /all your files/);
+    await page.click('#dialog-actions button');
+    await page.until(() => document.querySelectorAll('#files button').length === 2);
+    await page.click('#solution');
+    await page.until(() => document.getElementById('dialog').open);
+    assert.match(await page.text('#dialog-body'), /main\.rs[\s\S]*battery\.rs[\s\S]*legs\.rs/);
+    await page.click('#dialog-actions button');
+    assert.deepEqual(await files(page), ['main.rs', 'battery.rs', 'legs.rs']);
+  });
+  on('renames and deletes files in the playground', { url: `${SITE}#/playground` }, async (page) => {
+    const shown = (id) => page.evaluate((i) => document.getElementById(i).offsetParent !== null, id);
+    assert.equal(await shown('delete-file'), false);
+    await page.click('#new-file');
+    await name(page, 'src/one.rs');
+    await page.write('pub fn f() {}');
+    await page.click('#rename-file');
+    await name(page, 'two');
+    assert.deepEqual(await files(page), ['main.rs', 'two.rs not used yet']);
+    assert.equal(await page.code(), 'pub fn f() {}');
+    await page.click('#delete-file');
+    await page.click('#dialog-actions button');
+    assert.deepEqual(await files(page), ['main.rs']);
+    assert.match(await page.code(), /fearless/);
+  });
+  const focused = (page) => page.evaluate(() => document.activeElement.id || document.activeElement.dataset.file);
+  /** Loads the page again, and gives what was saved. */
+  const again = async (page) => {
+    await page.reload(`${SITE}#/playground`);
+    const all = {};
+    for (const f of await page.evaluate(() => [...document.querySelectorAll('#files button')].map((b) => b.dataset.file))) {
+      await page.click(`[data-file="${f}"]`);
+      all[f] = await page.code();
+    }
+    return all;
+  };
+  on('saves every change to the files, and keeps the focus where it belongs', { url: `${SITE}#/playground` }, async (page) => {
+    await page.write('mod one;\nfn main() {}');
+    await page.click('#new-file');
+    await name(page, 'one');
+    assert.equal(await focused(page), 'code');
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Rust code, one.rs');
+    await page.click('#new-file');
+    await name(page, 'one/mod');
+    assert.match(await page.text('#name-problem'), /same module as one\.rs/);
+    await page.press('Escape');
+    assert.deepEqual(await again(page), { 'main.rs': 'mod one;\nfn main() {}', 'one.rs': '' });
+    assert.equal(await focused(page), 'one.rs');
+    await page.click('#rename-file');
+    await name(page, 'two');
+    assert.equal(await focused(page), 'code');
+    assert.deepEqual(Object.keys(await again(page)), ['main.rs', 'two.rs']);
+    await page.click('#delete-file');
+    await page.click('#dialog-actions button');
+    assert.equal(await focused(page), 'code');
+    assert.deepEqual(Object.keys(await again(page)), ['main.rs']);
+    await page.click('#new-file');
+    await name(page, 'three');
+    await page.click('#reset');
+    await page.click('#dialog-actions button');
+    await page.until(() => document.querySelectorAll('#files button').length === 1);
+    assert.match((await again(page))['main.rs'], /fearless/);
+  });
+  on('undo never brings code from one file into another', { url: at('how-rust-works/many-files') }, async (page) => {
+    const main = await page.code();
+    await page.click('[data-file="legs.rs"]');
+    await page.write('pub fn step() {}');
+    await page.click('[data-file="main.rs"]');
+    const undo = () => page.evaluate(() => { document.getElementById('code').focus(); document.execCommand('undo'); });
+    await undo();
+    assert.equal(await page.code(), main);
+    await page.click('[data-file="legs.rs"]');
+    assert.equal(await page.code(), 'pub fn step() {}');
+    await page.write('changed');
+    await undo();
+    assert.equal(await page.code(), 'pub fn step() {}');
+  });
+  on('a link in the results opens the file it is about', { url: `${SITE}#/playground` }, async (page) => {
+    await page.write('fn main() {\n    nope();\n}');
+    await page.go('#run');
+    await page.click('#new-file');
+    await name(page, 'one');
+    await page.click('[data-line="2"]');
+    assert.equal(await page.text('#file'), 'main.rs');
+    await page.write('mod one;\nfn main() {}');
+    await page.click('[data-file="one.rs"]');
+    await page.write('nope!();');
+    await page.go('#run');
+    await page.click('#rename-file');
+    await name(page, 'two');
+    await page.click('[data-file="main.rs"]');
+    await page.click('[data-in]');
+    assert.equal(await page.text('#file'), 'two.rs');
+    await page.click('#delete-file');
+    await page.click('#dialog-actions button');
+    await page.click('[data-in]');
+    assert.equal(await page.text('#file'), 'main.rs');
+  });
+  on('leaves room for the code on a phone, however many files there are', { url: `${SITE}#/playground`, width: 390, height: 664 }, async (page) => {
+    for (let i = 0; i < 9; i++) { await page.click('#new-file'); await name(page, `file_${i}`); }
+    assert.ok(await page.evaluate(() => document.getElementById('editor').clientHeight) >= 120);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
+    await page.click('[data-file="main.rs"]');
+    assert.match(await page.code(), /fearless/);
+  });
+});
+
 describe('a learner', () => {
   on('solves the first puzzle and comes back later', {}, async (page) => {
     assert.match(await page.text('h1'), /Learn Rust by\s+solving puzzles/);
@@ -587,9 +731,11 @@ describe('the visit counter', () => {
     assert.equal(seen(), 0);
     await page.go('#check'); // sends two requests
     await page.until(() => /too many requests/.test(document.getElementById('result').innerText));
-    assert.equal(seen(), expected);
+    // The browser may send a count a moment after the answer is shown.
+    const reaches = async (n) => { for (let i = 0; i < 80 && seen() < n; i++) await new Promise((r) => { setTimeout(r, 25); }); assert.equal(seen(), n); };
+    await reaches(expected);
     await page.go('#run');
-    assert.equal(seen(), 2 * expected);
+    await reaches(2 * expected);
   });
   on('does not count any other address', { url: SITE }, async (page) => {
     await page.visit(`#/learn/${first.id}`);

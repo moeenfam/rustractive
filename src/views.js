@@ -2,6 +2,7 @@
 import { crab } from './crab.js';
 import { esc, highlight } from './highlight.js';
 import { inline, markdown } from './markdown.js';
+import { MAIN, splitFiles } from './files.js';
 
 const tick = '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>';
 const mark = (done) => `<span class="mark${done ? ' done' : ''}">${done ? `${tick}<span class="sr">Done</span>` : ''}</span>`;
@@ -87,14 +88,23 @@ function footer(course, id, done) {
 }
 
 const ide = ({ code, lesson, version }) => {
-  const lines = code.split('\n').length;
+  // The playground may always have more files. A lesson has them if it starts with more than one.
+  const project = !lesson || splitFiles(lesson.starter).size > 1;
+  const main = project ? splitFiles(code).get(MAIN) : code;
+  const lines = main.split('\n').length;
   return `<section class="ide" aria-label="Code editor">
-  <div class="tools"><span class="file">main.rs</span><span id="saved" role="status"></span>
+  <div class="tools"><span class="file" id="file">main.rs</span><span id="saved" role="status"></span>
     <button type="button" class="text" id="reset">Reset</button>
     ${lesson ? '<button type="button" class="text" id="solution">Solution</button>' : ''}</div>
-  <div class="editor" id="editor" data-lesson="${lesson ? esc(lesson.id) : 'playground'}">
+  <div class="desk">
+  ${project ? `<nav class="files" aria-label="Files"><p>src</p><ul id="files"></ul>
+    <div class="file-actions"><button type="button" class="text" id="new-file">New file</button>
+    <button type="button" class="text" id="rename-file">Rename</button>
+    <button type="button" class="text" id="delete-file">Delete</button></div></nav>` : ''}
+  <div class="editor" id="editor" data-lesson="${lesson ? esc(lesson.id) : 'playground'}"${project ? ` data-project="${esc(code)}"` : ''}>
     <pre class="gutter" id="gutter" aria-hidden="true">${Array.from({ length: lines }, (_, i) => `<span>${i + 1}</span>`).join('')}</pre>
-    <div class="layers"><pre id="paint" aria-hidden="true">${highlight(code)}\n</pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Rust code" aria-describedby="keys">\n${esc(code)}</textarea></div>
+    <div class="layers"><pre id="paint" aria-hidden="true">${highlight(main)}\n</pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Rust code" aria-describedby="keys">\n${esc(main)}</textarea></div>
+  </div>
   </div>
   <p class="sr" id="keys">Tab indents. Press Escape and then Tab to leave the editor.</p>
   <div class="runbar">
@@ -108,6 +118,8 @@ const ide = ({ code, lesson, version }) => {
 };
 
 export function lessonView({ course, store, lesson, version }) {
+  const code = store.draft(lesson.id) ?? lesson.starter;
+  const oneOfMany = splitFiles(lesson.starter).size > 1 && splitFiles(code).size === 1;
   const done = store.isDone(lesson.id);
   return {
     title: `${lesson.title} | Rustractive`, cls: 'work', body: `
@@ -116,13 +128,13 @@ ${topBar({ course, store, chapter: lesson.chapter, current: lesson.id })}
   <article class="read" tabindex="0" aria-label="Lesson">
     <h1>${esc(lesson.title)}</h1>
     ${markdown(lesson.prose)}
-    <section class="task"><h2>Your task</h2>${markdown(lesson.task)}
+    <section class="task"><h2>Your task</h2>${oneOfMany ? '<p class="aside">All your code here is in one file, which also works. To get the separate files, press Reset. It replaces your code.</p>' : ''}${markdown(lesson.task)}
     ${lesson.output !== null ? `<details open><summary>Expected output</summary><pre class="code" tabindex="0"><code>${esc(lesson.output)}</code></pre></details>` : ''}
     ${lesson.hint ? `<details><summary>Show a hint</summary>${markdown(lesson.hint)}</details>` : ''}</section>
     ${!lesson.chapter.quiz.length && lesson === lesson.chapter.lessons.at(-1) ? recap(lesson.chapter, 'Where to go next') : ''}
     ${readMore(lesson.chapter)}
   </article>
-  ${ide({ code: store.draft(lesson.id) ?? lesson.starter, lesson, version })}
+  ${ide({ code, lesson, version })}
 </main>
 ${footer(course, lesson.id, done)}`,
   };

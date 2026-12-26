@@ -33,9 +33,12 @@ const GOOD = [
   ['concurrency/threads', /fn parallel_sums[\s\S]*?\n}\n/, 'fn start(l: Vec<i32>) -> thread::JoinHandle<i32> { thread::spawn(move || l.iter().sum()) }\nfn finish(h: thread::JoinHandle<i32>) -> i32 { h.join().unwrap() }\nfn parallel_sums(lists: Vec<Vec<i32>>) -> Vec<i32> {\n    let handles: Vec<_> = lists.into_iter().map(start).collect();\n    handles.into_iter().map(finish).collect()\n}\n'],
   ['concurrency/threads', /let mut sums[\s\S]*?\n    sums\n/, 'handles.into_iter().map(|h| h.join().unwrap()).collect()\n'],
   ['concurrency/threads', /let mut handles[\s\S]*?\n    sums\n/, 'let handles: Vec<_> = lists.into_iter().map(|l| thread::spawn(move || l.iter().sum::<i32>())).collect();\n    handles.into_iter().map(|h| h.join().unwrap()).collect()\n'],
+  ['how-rust-works/many-files', /^[\s\S]*$/, 'mod legs { pub fn step(position: i32) -> i32 { position + 1 } }\nmod battery { pub fn drain(charge: u32) -> u32 { charge.saturating_sub(5) } }\nfn main() { println!("At {}, with {}% left", legs::step(4), battery::drain(100)); }'], // one file, as saved before there were more
 ];
 
 const WRONG = [
+  ['how-rust-works/many-files', 'mod battery;\n', '', 'Code compiles'],
+  ['how-rust-works/many-files', 'pub fn step', 'fn step', 'Code compiles'],
   ['functions-and-flow/loops', /fn countdown_steps[\s\S]*?\n}/, 'fn countdown_steps(n: u32) -> u32 { if n == 1 { 1 } else { 1 + countdown_steps(n / 2) } }', 'Tests finish'],
   ['functions-and-flow/if-expressions', /age < 4 \{\s*0/, 'age < 4 { std::process::exit(0)', 'Tests finish'],
   ['modules-and-tests/writing-tests', 'assert!(!is_leap_year(1900))', 'assert!(!is_leapyear(1900))', 'Your tests compile'],

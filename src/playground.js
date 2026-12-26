@@ -1,6 +1,7 @@
 // Runs code through the official Rust Playground. It only needs to return
 // { stage, ok, diagnostics, stdout, stderr, note }, so another runner (such as a compiler inside the browser) can take its place later.
 import { withTests } from './check.js';
+import { assemble } from './files.js';
 
 export const API = 'https://play.rust-lang.org/execute';
 
@@ -31,13 +32,14 @@ export function parseCargo(stderr, userLines) {
 
 export async function runRust(code, { tests = null } = {}) {
   const began = performance.now();
+  const { flat, at, rename, relocate } = assemble(code, { tests: tests !== null });
   let res;
   try {
     res = await fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(45_000),
-      body: JSON.stringify(requestBody(code, tests)),
+      body: JSON.stringify(requestBody(flat, tests)),
     });
   } catch {
     throw new Error('Could not reach the Rust Playground, which runs the code for this course. Check your connection and try again. Your code is still here.');
@@ -51,7 +53,9 @@ export async function runRust(code, { tests = null } = {}) {
   if (/bytes of output/i.test(data.error ?? '')) return stopped('Stopped: the program printed far too much. Look for a loop that never ends.');
   if (!res.ok || typeof data.stderr !== 'string') throw new Error('The Rust Playground could not run this just now. Try again in a moment.');
 
-  const { built, diagnostics, program } = parseCargo(data.stderr, code.split('\n').length);
+  const cargo = parseCargo(data.stderr, flat.split('\n').length);
+  const { built } = cargo;
+  const diagnostics = cargo.diagnostics.map((d) => ({ ...d, ...(d.line && at(d.line)), rendered: relocate(d.rendered) }));
   const elapsedMs = Math.round(performance.now() - began);
   if (!built) {
     if (!diagnostics.some((d) => d.level === 'error')) {
@@ -59,7 +63,7 @@ export async function runRust(code, { tests = null } = {}) {
     }
     return { ...base, stage: 'compile', ok: false, diagnostics, elapsedMs };
   }
-  return { ...base, stage: 'run', ok: data.success, diagnostics, stdout: data.stdout, stderr: program, elapsedMs };
+  return { ...base, stage: 'run', ok: data.success, diagnostics, stdout: data.stdout, stderr: rename(cargo.program), elapsedMs };
 }
 
 /**

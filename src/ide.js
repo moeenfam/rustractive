@@ -1,18 +1,71 @@
 import { esc, highlight } from './highlight.js';
 import { inline } from './markdown.js';
+import { MAIN, assemble, joinFiles, splitFiles } from './files.js';
 
 /** Bring the editor on the current page to life. Returns a function that shuts it down. */
 export function startIde({ post }) {
   const page = new AbortController();
   const $ = (id) => document.getElementById(id);
   const box = $('editor');
-  const input = $('code');
+  let input = $('code'); // each file that opens gets a new one
   const lesson = box.dataset.lesson;
   const buttons = [$('run'), $('check')].filter(Boolean);
 
+  /* Files: a lesson with one file has no list, and works the same way */
+  const project = box.dataset.project;
+  let files = project === undefined ? new Map([[MAIN, input.value]]) : splitFiles(project);
+  let open = MAIN;
+  const places = new Map(); // where the learner was in each file
+  /** All the code, as it is saved and sent. */
+  function allCode() {
+    files.set(open, input.value);
+    return joinFiles(files);
+  }
+  function openFile(name) {
+    places.set(open, [input.selectionStart, input.selectionEnd, box.scrollTop]);
+    open = name;
+    // The browser's undo history belongs to the text field. In the same field, undo would put the code of one file into another.
+    const field = input.cloneNode();
+    field.value = files.get(name);
+    input.replaceWith(field);
+    input = field;
+    const [from, to, top] = places.get(name) ?? [0, 0, 0];
+    input.setSelectionRange(from, to);
+    paint();
+    box.scrollTo(0, top);
+  }
+  function changeFile(name) {
+    if (name === open) return;
+    allCode(); // keeps what was typed in the file that closes
+    openFile(name);
+  }
+  let listed = '';
+  function listFiles() {
+    if (project === undefined) return;
+    const { used } = assemble(allCode());
+    const wrong = new Set(errors.map((e) => e.file));
+    $('file').textContent = open;
+    input.setAttribute('aria-label', `Rust code, ${open}`);
+    $('files').parentElement.classList.toggle('on-main', open === MAIN);
+    const html = [...files.keys()].sort((a, b) => (b === MAIN) - (a === MAIN) || (a < b ? -1 : 1)).map((name) => `<li><button type="button" data-file="${esc(name)}"${name === open ? ' aria-current="true"' : ''}>${esc(name)}${
+      wrong.has(name) ? '<span class="bad">error</span>' : used.has(name) ? '' : '<span>not used yet</span>'}</button></li>`).join('');
+    if (html === listed) return; // redrawing would take the keyboard focus away
+    listed = html;
+    const focused = document.activeElement?.dataset.file;
+    $('files').innerHTML = html;
+    const current = $('files').querySelector('[aria-current]');
+    if (focused) ($('files').querySelector(`[data-file="${focused}"]`) ?? current).focus({ preventScroll: true });
+    // Not scrollIntoView, which could move the whole page.
+    const list = $('files');
+    if (current.offsetTop < list.scrollTop || current.offsetTop + current.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = current.offsetTop;
+    if (current.offsetLeft < list.scrollLeft || current.offsetLeft + current.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = current.offsetLeft;
+  }
+
   /* Editor: a transparent textarea over highlighted text */
-  let errorLines = new Set();
+  let errors = []; // { file, line }
   function paint() {
+    const errorLines = new Set(errors.filter((e) => (e.file ?? MAIN) === open).map((e) => e.line));
+    listFiles();
     const n = input.value.split('\n').length;
     $('paint').innerHTML = `${highlight(input.value)}\n`;
     $('gutter').innerHTML = Array.from({ length: n }, (_, i) => `<span${errorLines.has(i + 1) ? ' class="bad"' : ''}>${i + 1}</span>`).join('');
@@ -28,19 +81,19 @@ export function startIde({ post }) {
     clearTimeout(saveTimer);
     saveTimer = null;
     try {
-      await post('draft', { lesson, code: input.value }, { keepalive: true });
+      await post('draft', { lesson, code: allCode() }, { keepalive: true });
       if (!page.signal.aborted) $('saved').textContent = 'Saved';
     } catch { if (!page.signal.aborted) $('saved').textContent = 'Not saved'; }
   }
   addEventListener('pagehide', () => { if (saveTimer) saveNow(); }, { signal: page.signal });
 
-  input.addEventListener('input', () => { errorLines = new Set(); paint(); saveSoon(); });
+  box.addEventListener('input', () => { errors = []; paint(); saveSoon(); });
 
   // execCommand keeps the browser's own undo history working.
   function insert(text) {
     if (!document.execCommand('insertText', false, text)) {
       input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
-      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
     }
   }
   function replaceAll(text) {
@@ -69,7 +122,7 @@ export function startIde({ post }) {
 
   const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"' };
   let leaving = false;
-  input.addEventListener('keydown', (e) => {
+  box.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
     const { value, selectionStart: a, selectionEnd: b } = input;
     const cmd = e.metaKey || e.ctrlKey;
@@ -111,9 +164,11 @@ export function startIde({ post }) {
     }
     leaving = false;
   });
-  input.addEventListener('blur', () => { leaving = false; });
+  box.addEventListener('focusout', () => { leaving = false; });
 
-  function goTo(line) {
+  function goTo(line, file = MAIN) {
+    if (!files.has(file)) return; // it was deleted since
+    changeFile(file);
     const at = input.value.split('\n').slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
     input.focus();
     input.setSelectionRange(at, at);
@@ -123,7 +178,7 @@ export function startIde({ post }) {
 
   /* Results */
   const diagnostics = (list) => list.map((d) => `<div class="diag ${d.level}">
-  <p>${d.level === 'error' ? 'Error' : 'Warning'}${d.line ? ` on <button type="button" class="text" data-line="${d.line}">line ${d.line}</button>` : ''}${d.code ? ` <button type="button" class="text" data-explain="${d.code}">What is ${d.code}?</button>` : ''}</p>
+  <p>${d.level === 'error' ? 'Error' : 'Warning'}${d.line ? ` on <button type="button" class="text" data-line="${d.line}"${d.file ? ` data-in="${esc(d.file)}"` : ''}>line ${d.line}${d.file ? ` of ${esc(d.file)}` : ''}</button>` : ''}${d.code ? ` <button type="button" class="text" data-explain="${d.code}">What is ${d.code}?</button>` : ''}</p>
   <pre tabindex="0">${esc(d.rendered)}</pre></div>`).join('');
 
   function programOutput(run) {
@@ -139,7 +194,7 @@ export function startIde({ post }) {
   ${c.detail ? `<pre tabindex="0">${esc(c.detail)}</pre>` : ''}${c.expected !== undefined ? `<div class="compare"><div>Expected<pre tabindex="0">${esc(c.expected)}</pre></div><div>Yours<pre tabindex="0">${esc(c.actual || '(nothing)')}</pre></div></div>` : ''}</div></li>`;
 
   function showErrors(run) {
-    errorLines = new Set(run.diagnostics.filter((d) => d.level === 'error' && d.line).map((d) => d.line));
+    errors = run.diagnostics.filter((d) => d.level === 'error' && d.line);
     paint();
   }
 
@@ -150,7 +205,7 @@ export function startIde({ post }) {
     // Not `disabled`, which would take the keyboard focus away.
     buttons.forEach((b) => b.setAttribute('aria-disabled', 'true'));
     $('status').textContent = kind === 'check' ? 'Checking…' : 'Compiling…';
-    const code = input.value;
+    const code = allCode();
     try {
       const data = await post(kind, { lesson, code });
       if (page.signal.aborted) return; // the learner has moved to another lesson
@@ -172,7 +227,7 @@ export function startIde({ post }) {
       }
       $('result').innerHTML = html + programOutput(run);
       $('result').scrollTop = 0;
-      if (input.value === code) showErrors(run);
+      if (allCode() === code) showErrors(run);
     } catch (e) {
       if (page.signal.aborted) return;
       $('status').textContent = 'Could not run';
@@ -207,17 +262,90 @@ export function startIde({ post }) {
 
   $('result').addEventListener('click', async (e) => {
     const b = e.target.closest('button');
-    if (b?.dataset.line) goTo(Number(b.dataset.line));
+    if (b?.dataset.line) goTo(Number(b.dataset.line), b.dataset.in);
     if (b?.dataset.explain) openDialog(`Error ${b.dataset.explain}`, (await post('explain', { code: b.dataset.explain })).html);
   });
-  $('reset').addEventListener('click', () => openDialog('Start over?', '<p>This replaces your code with the original. You can still undo it in the editor.</p>', {
-    label: 'Replace my code',
-    run: async () => replaceAll((await post('reset', { lesson })).code),
-  }));
+  /** Puts other code in place of all of the learner's. With several files, the browser can't undo that. */
+  function replaceProject(code) {
+    const next = splitFiles(code);
+    if (files.size === 1 && next.size === 1) { replaceAll(code); return; }
+    files = next;
+    errors = [];
+    places.clear();
+    openFile(MAIN);
+    places.clear();
+    saveSoon();
+    input.focus();
+  }
+  const LOSES_FILES = "<p>This replaces all your files. You can't undo it.</p>";
+  $('reset').addEventListener('click', () => {
+    const one = files.size === 1 && (project === undefined || lesson === 'playground');
+    openDialog('Start over?', one ? '<p>This replaces your code with the original. You can still undo it in the editor.</p>' : LOSES_FILES, {
+      label: 'Replace my code',
+      run: async () => replaceProject((await post('reset', { lesson })).code),
+    });
+  });
   $('solution')?.addEventListener('click', async () => {
     const { code } = await post('solution', { lesson });
-    openDialog('One possible solution', `<pre class="code" tabindex="0"><code>${highlight(code)}</code></pre>`, { label: 'Use this code', run: () => replaceAll(code) });
+    openDialog('One possible solution', [...splitFiles(code)].map(([name, text]) => `${project === undefined ? '' : `<h3 class="file">${esc(name)}</h3>`}<pre class="code" tabindex="0"><code>${highlight(text)}</code></pre>`).join('') + (project === undefined ? '' : LOSES_FILES),
+      { label: 'Use this code', run: () => replaceProject(code) });
   });
+
+  /* The list of files */
+  /** The other name that a module's file can have: legs.rs or legs/mod.rs. */
+  const twin = (name) => (name.endsWith('/mod.rs') ? name.replace(/\/mod\.rs$/, '.rs') : name.replace(/\.rs$/, '/mod.rs'));
+  /** Asks for a file name, and explains what is wrong with it. */
+  function askName(title, button, value, use) {
+    openDialog(title, `<form id="name-form"><label for="file-name">Name of the file</label>
+  <input id="file-name" value="${esc(value)}" placeholder="battery.rs" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="name-problem">
+  <button class="button">${button}</button></form><p id="name-problem" role="alert"></p>`);
+    const field = $('file-name');
+    field.focus();
+    field.setSelectionRange(0, value.replace(/\.rs$/, '').length);
+    $('name-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = `${field.value.trim().replace(/^src\//, '').replace(/\.rs$/, '')}.rs`;
+      const problem = !/^([a-z_][a-z0-9_]*\/)*[a-z_][a-z0-9_]*\.rs$/.test(name) ? 'Use small letters, numbers and _, and start with a letter. For example: battery.rs'
+        : files.has(name) && name !== value ? `There is already a file called ${name}.`
+          : files.has(twin(name)) && twin(name) !== value ? `This would be the same module as ${twin(name)}. Keep one of the two.` : '';
+      $('name-problem').textContent = problem;
+      if (problem) return;
+      $('dialog').close();
+      use(name);
+      saveSoon();
+      input.focus();
+    });
+  }
+  if (project !== undefined) {
+    $('files').addEventListener('click', (e) => {
+      const name = e.target.closest('button')?.dataset.file;
+      if (name) changeFile(name);
+    });
+    $('new-file').addEventListener('click', () => askName('New file', 'Create', '', (name) => {
+      files.set(name, '');
+      changeFile(name);
+    }));
+    $('rename-file').addEventListener('click', () => askName(`Rename ${open}`, 'Rename', open, (name) => {
+      files.delete(open);
+      for (const link of $('result').querySelectorAll('[data-in]')) if (link.dataset.in === open) link.dataset.in = name;
+      open = name;
+      errors = [];
+      paint();
+    }));
+    $('delete-file').addEventListener('click', () => openDialog(`Delete ${open}?`, "<p>You can't undo this.</p>", {
+      label: 'Delete the file',
+      run: () => {
+        const gone = open;
+        errors = [];
+        openFile(MAIN);
+        files.delete(gone);
+        places.delete(gone);
+        paint();
+        saveSoon();
+        input.focus();
+      },
+    }));
+  }
   paint();
   return () => { if (saveTimer) saveNow(); page.abort(); };
 }

@@ -1,18 +1,14 @@
 // Grades a lesson: source rules, printed output, then hidden Rust tests.
 // It is given the function that runs code, so another runner can take the Playground's place.
+import { NOT_CODE, assemble } from './files.js';
 
 /** The learner's code with the lesson's hidden tests added after it. */
 export const withTests = (code, tests) => `${code}\n#[cfg(test)]\nmod course_checks {\n#[allow(unused_imports)]\nuse super::*;\n${tests}\n}\n`;
 
 const norm = (s) => s.replace(/\r/g, '').split('\n').map((l) => l.trimEnd()).join('\n').trim();
-// Rust allows a comment inside a comment. Three levels are plenty.
-let comment = String.raw`/\*(?:(?!/\*|\*/)[\s\S])*\*/`;
-for (let i = 0; i < 2; i++) comment = String.raw`/\*(?:(?!/\*|\*/)[\s\S]|${comment})*\*/`;
-const PARTS = new RegExp(String.raw`\b(?:b|c)?r(#*)"[\s\S]*?"\1|"(?:\\[\s\S]|[^"\\])*"|'(?:\\.|[^'\\])'|${comment}|//[^\n]*`, 'g');
-
 /** The code without its comments, and with its text blanked out unless `text` is true. */
 const stripComments = (s, text) => s
-  .replace(PARTS, (m) => (m[0] === '/' ? ' ' : text ? m : '""'));
+  .replace(NOT_CODE, (m) => (m[0] === '/' ? ' ' : text ? m : '""'));
 const label = (name) => {
   const words = name.split('::').pop().replaceAll('_', ' ');
   return words[0].toUpperCase() + words.slice(1);
@@ -33,14 +29,14 @@ function splitTop(text, separator) {
 }
 
 /** Turn a panic into: what was tried, what was expected, what the code gave. */
-export function explainFailure(raw, source, userLines) {
+export function explainFailure(raw, source, userLines, place = (n) => `line ${n}`) {
   const m = raw.match(/panicked at (?:src\/)?main\.rs:(\d+):(\d+):\n([\s\S]*)/);
   if (!m) return raw.trim();
   const line = Number(m[1]);
   const message = m[3].replace(/^note: run with .*$/gm, '').trim();
   if (line <= userLines) {
     // Either the learner's own test failed, or their code panicked while being checked.
-    return `${/^assertion/.test(message) ? 'Your test' : 'Your code'} stopped on line ${line}:\n${message}`;
+    return `${/^assertion/.test(message) ? 'Your test' : 'Your code'} stopped on ${place(line)}:\n${message}`;
   }
   const lines = source.split('\n');
   const before = lines.slice(0, line - 1).join('\n') + '\n' + [...lines[line - 1]].slice(0, m[2] - 1).join('');
@@ -59,10 +55,10 @@ export function explainFailure(raw, source, userLines) {
   return values ? `Tried:    ${tried}\nExpected: ${values[2]}\nGot:      ${values[1]}` : message;
 }
 
-function parseTests(stdout, source, userLines) {
+function parseTests(stdout, source, userLines, place) {
   const details = {};
   for (const m of stdout.matchAll(/^---- (\S+) stdout ----\n([\s\S]*?)(?=^---- |^failures:$)/gm)) {
-    details[m[1]] = explainFailure(m[2], source, userLines);
+    details[m[1]] = explainFailure(m[2], source, userLines, place);
   }
   return [...stdout.matchAll(/^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED)/gm)]
     .map(([, name, r]) => ({ name, label: label(name), ok: r === 'ok', detail: details[name] ?? '' }));
@@ -79,6 +75,7 @@ export const makeChecker = (runRust) => async function checkLesson(lesson, code)
     runRust(code),
     lesson.tests ? runRust(code, { tests: lesson.tests }) : null,
   ]);
+  const { flat, place } = assemble(code);
   const checks = [];
   const compiled = run.stage === 'run';
   checks.push({
@@ -89,7 +86,7 @@ export const makeChecker = (runRust) => async function checkLesson(lesson, code)
 
   for (const r of lesson.require) {
     // Text that only mentions a forbidden word doesn't use it.
-    const hit = r.regex.test(stripComments(code, !r.forbid));
+    const hit = r.regex.test(stripComments(flat, !r.forbid));
     checks.push({ label: r.message, ok: r.forbid ? !hit : hit, detail: '' });
   }
   if (!run.ok) {
@@ -107,10 +104,10 @@ export const makeChecker = (runRust) => async function checkLesson(lesson, code)
       const errors = tested.diagnostics.filter((d) => d.level === 'error');
       const own = errors.find((d) => d.line);
       checks.push(own
-        ? { label: 'Your tests compile', ok: false, detail: `Line ${own.line}: ${own.message}` }
+        ? { label: 'Your tests compile', ok: false, detail: `Line ${own.line}${own.file ? ` of ${own.file}` : ''}: ${own.message}` }
         : { label: 'Names and types match the instructions', ok: false, detail: errors[0]?.message ?? '' });
     } else {
-      const results = parseTests(tested.stdout, withTests(code, lesson.tests), code.split('\n').length);
+      const results = parseTests(tested.stdout, withTests(flat, lesson.tests), flat.split('\n').length, place);
       checks.push(...results.map(({ name, ...shown }) => shown));
       const missing = unfinished(lesson.tests, results);
       if (tested.note || missing.length || (!tested.ok && results.every((t) => t.ok))) {
