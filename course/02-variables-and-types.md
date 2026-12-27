@@ -36,15 +36,21 @@ lives\s*-=\s*1|lives\s*=\s*\(?\s*lives\s*-\s*1|lives\s*=\s*-\s*1\s*\+\s*lives =>
 Put `mut` between `let` and the name. `lives -= 1;` is short for `lives = lives - 1;`.
 
 ## number-types | Numbers and conversion
-Rust usually works out a variable's type, but you can write it after a colon.
-
-- **Whole numbers:** `i32` is the default. The letter says signed (`i`) or unsigned (`u`), and the number is the size in bits: `u8`, `i64`, and so on. `usize` is used for sizes and positions.
-- **Decimals:** `f64` is the default, and `f32` is smaller.
+Every value has a type, which tells Rust what kind of value it is. Rust usually works it out, but you can write it after a colon:
 
 ```rust
 let age: u8 = 41;
 let distance: f64 = 12.5;
 ```
+
+For **whole numbers**, the name of the type tells you two things:
+
+- The letter says if the number can be negative. `i` types can (`-5`), and `u` types can't
+- The number says how much space it takes, in bits. More bits means bigger numbers fit
+
+A `u8` goes from 0 to 255. An `i32` goes from about minus 2 billion to 2 billion. If you don't choose, you get `i32`, which is fine for most things. There is also `usize`, which Rust uses for lengths and positions.
+
+For **decimals**, use `f64`. There is a smaller one, `f32`, which is less exact.
 
 Rust never converts between number types on its own. You ask for it with `as`:
 

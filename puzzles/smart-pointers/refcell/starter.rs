@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+// `Cart` is now a short name for this long type
 type Cart = Rc<RefCell<Vec<String>>>;
 
 struct Device {

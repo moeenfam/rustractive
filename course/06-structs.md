@@ -101,25 +101,62 @@ Mina: 120
 ### Hint
 `format!("{}: {}", self.owner, self.balance)` builds the summary. Leave out the semicolon so it is returned.
 
-## deriving | Deriving abilities
-Your own types start with very few abilities. You can't print or compare them until you say so. For common abilities the compiler writes the code when you add `derive`:
+## deriving | Printing and comparing with derive
+Rust can print a number and compare two numbers with `==`. It can't do that with a struct you just made:
 
 ```rust
-#[derive(Debug, Clone, PartialEq)]
 struct Point { x: i32, y: i32 }
 
 let a = Point { x: 1, y: 2 };
-let b = a.clone();         // Clone
-println!("{:?}", a);       // Debug: Point { x: 1, y: 2 }
-println!("{}", a == b);    // PartialEq: true
+println!("{:?}", a); // error: `Point` doesn't implement `Debug`
 ```
 
-`{:?}` is the debug format, and `{:#?}` spreads it over several lines.
+`Debug` is the name of the ability to be printed with `{:?}`. You could write the code for it yourself, but it would be the same boring code for every struct: print each field. `derive` tells the compiler to write that code for you. Put it on the line above the struct and list the abilities you want:
 
-Small types made only of simple values can also derive `Copy`. They are then copied like numbers rather than moved.
+```rust
+#[derive(Debug, PartialEq)]
+struct Point { x: i32, y: i32 }
+
+let a = Point { x: 1, y: 2 };
+let b = Point { x: 1, y: 5 };
+println!("{:?}", a);     // Point { x: 1, y: 2 }
+println!("{}", a == b);  // false, because `y` is different
+```
+
+Each name adds one ability:
+
+- `Debug` lets you print the value with `{:?}`, a simple form meant for programmers. Plain `{}` is for text that users read. For your own types you write that one yourself, as you'll see in the chapter on errors
+- `PartialEq` lets you compare two values with `==`. They are equal when all their fields are equal
+
+This is the code the compiler writes for `PartialEq`. You never see it in your file:
+
+```rust
+impl PartialEq for Point {
+    fn eq(&self, other: &Self) -> bool {
+        self.x == other.x && self.y == other.y
+    }
+}
+```
+
+It is a normal method in an `impl` block, and `a == b` calls it. `impl PartialEq for Point` means "give `Point` the ability `PartialEq`". You will write such blocks yourself in the chapter on traits.
+
+For `Debug` it writes a method that builds the text, field by field. In a more readable form:
+
+```rust
+impl Debug for Point {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        f.debug_struct("Point")
+            .field("x", &self.x)
+            .field("y", &self.y)
+            .finish()
+    }
+}
+```
+
+`f` collects the text, and each `.field` adds one field to it. You don't need to remember this code or its new names. That is what `derive` is for.
 
 ### Task
-- Derive what `Color` needs for the program to compile
+- Add a `derive` line above `Color` with the abilities that `main` uses
 - Don't change `main`
 
 ### Output
@@ -130,16 +167,82 @@ true
 
 ### Require
 #\[derive\( => Uses `derive`
-let same = coral; => Leaves `main` unchanged
+\{:\?\}"\s*,\s*coral\b[\s\S]*coral == same => Leaves `main` unchanged
 
 ### Hint
-Three abilities are used: printing with `{:?}`, comparing with `==`, and using `coral` after `let same = coral;`. The last one needs `Copy`, and `Copy` also requires `Clone`.
+`main` does two things with `coral`: it prints it with `{:?}` and compares it with `==`. Find the ability for each in the list above, and separate the two names with a comma.
+
+If your `main` has the line `let same = coral;`, your code is from an older version of this puzzle. Press Reset to get the new one.
+
+## clone-and-copy | Copying your own types
+A struct you make is moved, like a `String`, even when it only holds numbers. Two more abilities change that:
+
+- `Clone` lets you make a copy with `.clone()`
+- `Copy` makes `let b = a;` copy the value instead of moving it, as with numbers. It needs `Clone` in the list too
+
+```rust
+#[derive(Clone, Copy)]
+struct Point { x: i32, y: i32 }
+
+let a = Point { x: 1, y: 2 };
+let b = a; // copied, not moved
+println!("{} {}", a.x, a.y); // 1 2
+println!("{} {}", b.x, b.y); // 1 2
+```
+
+A struct can have an ability only if all its fields have it. Numbers have both. A `String` has `Clone` but not `Copy`, so a struct with a `String` can only have `Clone`:
+
+```rust
+#[derive(Clone)]
+struct Label { text: String, place: Point }
+
+let home = Label { text: String::from("Home"), place: a };
+let mut work = home.clone();
+work.text = String::from("Work");
+println!("{} {}", home.text, home.place.x); // Home 1
+println!("{} {}", work.text, work.place.x); // Work 1
+```
+
+For `Label`, the compiler writes a `clone` method that clones each field:
+
+```rust
+impl Clone for Label {
+    fn clone(&self) -> Self {
+        Label {
+            text: self.text.clone(),
+            place: self.place.clone(),
+        }
+    }
+}
+```
+
+That is why every field needs the ability too. For `Copy` there is no method to write, only a note to the compiler that it may copy the value: `impl Copy for Point {}`.
+
+Use `Copy` for small types such as a point or a color. For the rest, `Clone` is enough.
+
+### Task
+- Give `Position` and `Player` the abilities that `main` needs
+- Don't change `main`
+
+### Output
+```
+Ada is at 0, 3
+Twin is at 5, 3
+Start is at 0, 3
+```
+
+### Require
+#\[derive\( => Uses `derive`
+position:\s*start\s*,?\s*\}[\s\S]*let mut twin = player\.clone\(\); => Leaves `main` unchanged
+
+### Hint
+`start` is used again after it was put into `player`, so `Position` has to be copied, not moved. `Player` has a `String` in it, so it can only have one of the two abilities. If the compiler suggests `start.clone()`, don't use it: add the missing ability to `Position` instead.
 
 ## Recap
 - A struct groups named values, and `impl` adds its methods
 - `&self` reads, `&mut self` changes, and `self` uses the value up
 - `Type::new()` is the usual way to create a value
-- `derive` writes common abilities for you, such as printing and comparing
+- `derive` writes common abilities for you: `Debug` prints, `PartialEq` compares, `Clone` and `Copy` copy
 
 ## Quiz
 ? A method starts with `fn reset(&mut self)`. What does that tell you?

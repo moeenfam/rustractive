@@ -2,20 +2,36 @@
 Write code that works for many types, and describe what those types must be able to do.
 
 ## generics | Generic functions and types
-A **generic** has a type as a parameter. You have used several already, such as `Vec<T>` and `Option<T>`.
+Say you want the first item of a list. For numbers and for text, you would need two functions:
+
+```rust
+fn first_number(items: &[i32]) -> Option<&i32> { items.get(0) }
+fn first_word(items: &[String]) -> Option<&String> { items.get(0) }
+```
+
+They do the same thing, and only the type is different. A **generic** function leaves the type open, so you write it once:
 
 ```rust
 fn first<T>(items: &[T]) -> Option<&T> {
     items.get(0)
 }
 
+first(&[10, 20]);     // Some(10), here T is i32
+first(&["a", "b"]);   // Some("a"), here T is &str
+```
+
+`T` is a placeholder for a type. The `<T>` after the name says "this function has a placeholder called `T`". You don't fill it in yourself, because the compiler sees what you pass in.
+
+A struct can have a placeholder too. You have used types like this already, such as `Vec<T>` and `Option<T>`:
+
+```rust
 struct Pair<T> {
     left: T,
     right: T,
 }
 ```
 
-For methods, declare the parameter after `impl` as well:
+For its methods, write the placeholder after `impl` as well:
 
 ```rust
 impl<T> Pair<T> {
@@ -113,18 +129,40 @@ fn announce(item: impl Display) { /* ... */ }
 Only the first line changes. Comparing with `<` needs `PartialOrd`, so put `<T: PartialOrd>` after the name and replace each `i32` with `T`. You don't need `Copy`, because each value is moved exactly once.
 
 ## trait-objects | Trait objects
-A `Vec<T>` holds one type. To mix types that share a trait, store **trait objects**:
+All the items in a `Vec` must have the same type. But what if you want squares and rectangles in one list? They are different types, although both have an area:
+
+```rust
+trait Shape {
+    fn area(&self) -> f64;
+}
+```
+
+There is a problem to solve first. A `Rectangle` takes more space than a `Square`, and the items in a `Vec` must all have the same size. A `Box` solves this. It puts the value somewhere else, in a part of memory called the **heap**, and only keeps its address. A value that holds an address is called a **pointer**, and these pointers all have the same size.
+
+So the list holds boxes:
 
 ```rust
 let shapes: Vec<Box<dyn Shape>> = vec![
-    Box::new(Circle { radius: 1.0 }),
     Box::new(Square { side: 2.0 }),
+    Box::new(Rectangle { width: 2.0, height: 3.0 }),
 ];
+for shape in &shapes {
+    println!("{}", shape.area()); // 4, then 6
+}
 ```
 
-`dyn Shape` means "some type that implements `Shape`, decided while the program runs". Different types have different sizes, so each value is put in a `Box`, a pointer to memory on the heap.
+`dyn Shape` means "some type that has the trait `Shape`". `dyn` is short for dynamic: which `area` to call is decided while the program runs. A value like this is called a **trait object**.
 
-**Which one to use?** If the types are known in advance, generics are faster. If you need a mixed list, or want others to add new types, use `dyn`.
+**Which one to use?** If all the items in a list have the same type, use a generic, which is faster. If you need a mixed list, use `dyn`.
+
+The puzzle uses structs with a field that has no name. That is handy when there is only one. You reach the field by its position, as in a tuple:
+
+```rust
+struct Meters(u32);
+
+let height = Meters(12);
+println!("{}", height.0); // 12
+```
 
 ### Task
 - Implement `Discount` for `Percent` (takes that percentage off) and `Fixed` (takes off an amount, never going below 0)

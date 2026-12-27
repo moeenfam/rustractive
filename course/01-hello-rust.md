@@ -36,6 +36,8 @@ println!("{city} is cold");
 println!("{} + {} = {}", 2, 3, 2 + 3);
 ```
 
+To stay short, examples often leave out `fn main()`. In your own code, lines like these go inside it.
+
 After a colon you can ask for a particular format. `{:.2}` prints two decimal places, and `{:>6}` pads to six characters, aligned right.
 
 ```rust

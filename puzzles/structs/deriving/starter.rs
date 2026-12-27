@@ -6,7 +6,7 @@ struct Color {
 
 fn main() {
     let coral = Color { red: 255, green: 127, blue: 80 };
-    let same = coral;
+    let same = Color { red: 255, green: 127, blue: 80 };
 
     println!("{:?}", coral);
     println!("{}", coral == same);

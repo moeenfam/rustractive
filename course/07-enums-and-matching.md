@@ -2,13 +2,15 @@
 Describe a value that can be one of several things, and handle every case.
 
 ## enums | Enums and match
-An **enum** lists the possible forms a value can take:
+A traffic light is red, amber or green, and never anything else. An **enum** is a type for this: you list every value it can have. Each one is called a **variant**.
 
 ```rust
 enum Light { Red, Amber, Green }
+
+let light = Light::Amber;
 ```
 
-`match` compares a value with patterns and runs the first that fits. Like `if`, it produces a value.
+To do something different for each variant, use `match`. It compares a value with a list of patterns, from top to bottom, and runs the first one that fits:
 
 ```rust
 let action = match light {
@@ -16,9 +18,19 @@ let action = match light {
     Light::Amber => "wait",
     Light::Green => "go",
 };
+println!("{action}"); // wait
 ```
 
-A `match` must cover **every** case. If you add a variant to the enum later, the compiler points at each `match` that needs updating. When the remaining cases are all the same, `_` matches anything.
+Each line inside is called an **arm**. It has a pattern on the left of `=>` and what to do on the right. Like `if`, a `match` gives back a value.
+
+A `match` must cover **every** variant. If you add one to the enum later, the compiler points at each `match` that needs a new arm. When all the other cases are the same, use `_`, which fits anything:
+
+```rust
+let action = match light {
+    Light::Green => "go",
+    _ => "don't go",
+};
+```
 
 ### Task
 - Complete `turn_right` so that it returns the next direction clockwise
@@ -65,7 +77,38 @@ In many languages you would need a class hierarchy, or a struct with fields that
 Name the data in the pattern, then use it: `Shape::Square(side) => side * side`.
 
 ## option | Option: a value or nothing
-Rust has no `null`. A value that may be missing has the type `Option`, an ordinary enum from the standard library:
+Sometimes there is no answer to give. Which position does 9 have in the list `[5, 8]`? Many languages answer with `null` or `-1`, and it is easy to forget to check for that. Rust has no `null`. It uses the type `Option`, which is like an envelope that may be empty:
+
+- `Some(3)` is an envelope with a value in it: "there is an answer, and it is 3"
+- `None` is an empty envelope: "there is no answer"
+
+`None` is not the same as 0. `Some(0)` means the answer is 0, and `None` means there is no answer at all.
+
+This function returns half of a number, but only when the number is even:
+
+```rust
+fn half(n: i32) -> Option<i32> {
+    if n % 2 == 0 { Some(n / 2) } else { None }
+}
+
+half(8); // Some(4)
+half(7); // None
+```
+
+`Option<i32>` means "maybe an `i32`". You can't calculate with it directly, because the envelope may be empty. `half(8) + 1` doesn't compile. Open the envelope with `match` first, and say what to do in both cases:
+
+```rust
+match half(8) {
+    Some(h) => println!("half is {h}"), // half is 4
+    None => println!("not even"),
+}
+```
+
+In `Some(h)`, the name `h` gets the value from the envelope. If you leave out the `None` case, the compiler tells you, so you can't forget it.
+
+When a default makes sense, `unwrap_or` is shorter. It gives you the value in the envelope, or the default if it is empty: `half(7).unwrap_or(0)` is 0.
+
+`Option` is an ordinary enum from the standard library. The `T` stands for any type:
 
 ```rust
 enum Option<T> {
@@ -74,20 +117,7 @@ enum Option<T> {
 }
 ```
 
-The `<T>` means it works for any type. Because `Option<i32>` isn't an `i32`, you can't forget to handle the missing case. The compiler won't let you.
-
-```rust
-fn half(n: i32) -> Option<i32> {
-    if n % 2 == 0 { Some(n / 2) } else { None }
-}
-
-match half(7) {
-    Some(h) => println!("half is {h}"),
-    None => println!("not even"),
-}
-```
-
-When a default makes sense, `half(7).unwrap_or(0)` is shorter.
+You can write `Some` and `None` without `Option::` in front, because they are used so often.
 
 ### Task
 - Complete `find_position` so it returns the position of the first `target`, or `None` if it isn't there
@@ -100,7 +130,7 @@ not found
 ```
 
 ### Hint
-Use `return Some(i);` inside the loop to leave as soon as you find a match.
+In `find_position`, compare `items[i]` with `target` inside the loop. Use `return Some(i);` to leave as soon as they are equal. In `describe`, use a `match` with one arm for `Some(i)` and one for `None`.
 
 ## if-let | if let and let else
 When only one pattern matters, `match` is more than you need. `if let` runs its block only when the pattern fits:

@@ -2,15 +2,24 @@
 Package logic into functions, make decisions, and repeat work with loops.
 
 ## functions | Functions that return values
-Parameters always need a type. If a function returns something, its type follows an arrow.
+A function can take values in and give one back. The values that go in are its **parameters**, and each one needs a type. The type of the result comes after an arrow:
 
 ```rust
 fn area(width: u32, height: u32) -> u32 {
     width * height
 }
+
+println!("{}", area(3, 4)); // 12
 ```
 
-There is no `return` and no semicolon on that line. The last **expression** in a function is its result. Adding a semicolon would turn it into a statement, which produces nothing. `return` exists too, and is mostly used to leave a function early.
+There is no `return`, and no semicolon after `width * height`. That is on purpose. Rust has two kinds of code:
+
+- An **expression** gives a value, such as `2 + 3` or `width * height`
+- A **statement** does something but gives no value, such as `let x = 5;`
+
+If the last line of a function is an expression, its value is the result of the function. A semicolon would turn that line into a statement, and the function would give back nothing. Rust writes "nothing" as `()`, and you will see that in error messages.
+
+`return` exists too. It is mostly used to leave a function early.
 
 ### Task
 - Write `to_fahrenheit`, which takes a `f64` in Celsius and returns a `f64`

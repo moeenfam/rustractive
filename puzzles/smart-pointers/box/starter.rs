@@ -3,6 +3,7 @@ enum Tree {
     Node(Tree, Tree),
 }
 
+// So we can write `Leaf` instead of `Tree::Leaf`
 use Tree::{Leaf, Node};
 
 fn sum(tree: &Tree) -> i32 {

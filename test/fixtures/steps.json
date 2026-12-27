@@ -27,6 +27,7 @@
   "structs/methods",
   "structs/associated-functions",
   "structs/deriving",
+  "structs/clone-and-copy",
   "structs/quiz",
   "enums-and-matching/enums",
   "enums-and-matching/enums-with-data",

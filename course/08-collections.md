@@ -69,24 +69,31 @@ AKL
 `if let Some(c) = word.chars().next()` fits well here. Then push the capital onto `result`.
 
 ## hash-maps | Hash maps
-A `HashMap<K, V>` looks up values by key. It isn't available by default, so bring it in with `use`:
+In a list you find things by position. Often you want to find them by name instead: how many apples are in stock? A `HashMap` does that. It stores pairs, like a dictionary. The **key** is what you look up (`"apples"`), and the **value** is what you find there (`4`).
+
+`HashMap` isn't available by default, so bring it in with `use`:
 
 ```rust
 use std::collections::HashMap;
 
 let mut stock = HashMap::new();
-stock.insert("apples", 4);
-stock.get("apples");     // Some(&4)
-stock.get("pears");      // None
+stock.insert("apples", 4); // key, value
+stock.get("apples");       // Some(&4)
+stock.get("pears");        // None
 ```
 
-The `entry` method handles "update it, or start from a default" in one step:
+`get` returns an `Option`, because the key may not be there. The value still belongs to the map, and `get` only lends it to you. That is why you see `&4`, a reference, and not `4`.
+
+Its type is written `HashMap<K, V>`, with the type of the keys first and then the type of the values. Here that is `HashMap<&str, i32>`.
+
+To count things, you need "add 1, or start at 0 if the key is new". The `entry` method does this in one line:
 
 ```rust
-*stock.entry("pears").or_insert(0) += 1;
+*stock.entry("pears").or_insert(0) += 1; // pears: 1
+*stock.entry("pears").or_insert(0) += 1; // pears: 2
 ```
 
-`or_insert` returns a mutable reference to the value, which is why there is a `*` in front.
+`or_insert(0)` puts in 0 if the key is new. Then it gives you a mutable reference to the value, which is why there is a `*` in front.
 
 A `HashMap` has no fixed order. The next lesson shows a map that keeps its keys sorted.
 

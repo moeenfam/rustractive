@@ -2,13 +2,18 @@
 The idea that sets Rust apart: how it keeps memory safe without a garbage collector.
 
 ## moving | Values have one owner
-Rust follows three rules:
+A program keeps its data in the computer's memory. When a value is no longer needed, its memory has to be given back, or **freed**, so it can be used again. In some languages you do this by hand, which is easy to get wrong. In others a helper called a garbage collector does it while your program runs. Rust does neither. It gives each value one **owner**: the variable that holds it.
 
-- Each value has one **owner**
-- There is only one owner at a time
-- When the owner goes out of scope, the value is dropped and its memory is freed
+```rust
+fn main() {
+    let a = String::from("tea"); // `a` owns the text
+    println!("{a}");             // tea
+}                                // `a` ends here, so the text is freed
+```
 
-For a `String`, assigning or passing it to a function **moves** ownership. The old name can't be used any more:
+The part of the code where a variable exists is called its **scope**. It ends at the closing brace of the block that the variable is in. When the owner's scope ends, Rust frees the value. This is called **dropping** the value.
+
+Now give the text to a second variable:
 
 ```rust
 let a = String::from("tea");
@@ -16,9 +21,11 @@ let b = a;
 println!("{a}"); // error: borrow of moved value: `a`
 ```
 
-If two variables owned the same memory, both would try to free it. Moving prevents that. When you do want two independent copies, ask for one with `a.clone()`.
+If `a` and `b` both owned the text, it would be freed twice, which can crash a program. So `let b = a;` **moves** the text. Now `b` is the owner, and `a` can't be used any more. The same happens when you pass a `String` to a function.
 
-Small, simple values such as numbers, `bool` and `char` (one character, such as `'a'`) are **copied** instead, so they are never moved away from you.
+When you do want two independent copies, ask for one with `a.clone()`.
+
+Small, simple values such as numbers, `bool` and `char` (one character, such as `'a'`) are **copied** instead, so you can keep using the old name.
 
 ### Task
 - Run the program and read the error
@@ -37,7 +44,9 @@ Copy: recipe
 Only the line that creates `copy` has to change.
 
 ## borrowing | Borrowing with &
-Cloning everything would be wasteful. Usually a function only needs to *look* at a value, so you lend it a **reference** with `&`:
+When you pass a `String` to a function, it moves there and you can't use it afterwards. You could clone it first, but that is wasteful when the function only wants to *look* at the text. Lend it a **reference** instead.
+
+A reference doesn't hold the value. It only says where the value is, like the address of a house. Someone with the address can come and look, but the house is still yours. You make a reference with `&`:
 
 ```rust
 fn shout(text: &String) {
@@ -45,11 +54,14 @@ fn shout(text: &String) {
 }
 
 let word = String::from("hey");
-shout(&word);
-println!("{word}"); // still ours
+shout(&word);     // HEY!
+println!("{word}"); // hey
 ```
 
-Creating a reference is called **borrowing**. The function can read the value but doesn't own it, so nothing is dropped when it returns.
+- `&word` means "a reference to `word`"
+- `&String` is its type: "a reference to a `String`"
+
+Making a reference is called **borrowing**. `shout` doesn't own the text, so nothing is dropped when it ends, and `word` still works.
 
 For text parameters, prefer `&str` to `&String`. It accepts both a borrowed `String` and a fixed piece of text such as `"hey"`.
 
@@ -89,7 +101,7 @@ fn double(n: &mut i32) {
 }
 ```
 
-At any moment you can have **either** one mutable reference **or** any number of shared ones, never both. So nobody can change data while someone else is reading it. The compiler enforces this, which rules out a whole family of bugs.
+At any moment you can have **either** one mutable reference **or** any number of shared ones, never both. A shared reference is one made with a plain `&`, which can only read. So nobody can change data while someone else is reading it. The compiler enforces this, which rules out a whole family of bugs.
 
 ### Task
 - Complete `add_bonus` so that it adds `bonus` to the score it was lent

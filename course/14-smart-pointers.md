@@ -47,7 +47,7 @@ println!("{}", Rc::strong_count(&doc)); // 2
 
 `Rc::clone` doesn't copy the text. It only raises the count, so it's cheap. The value inside is read-only, because several owners might be looking at it.
 
-`Rc` is meant for a single thread. Its counterpart for several threads is `Arc`, which you'll meet in the next chapter.
+`Rc` only works in programs that do one thing at a time. For programs that do several at once there is `Arc`, which you'll meet in the next chapter.
 
 ### Task
 - Make two `Player`s share the same team by cloning the `Rc`

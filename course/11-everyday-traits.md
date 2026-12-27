@@ -2,7 +2,9 @@
 Convert between types, let `?` translate errors, and teach your own types to use `+`.
 
 ## from-and-into | Converting with From and Into
-You've used `String::from("tea")` since the first chapters. `From` is an ordinary trait, so your own types can have it too:
+You've used `String::from("tea")` many times. It makes one type from another, here a `String` from a `&str`. This comes from a trait called `From`, so your own types can have it too.
+
+`Celsius(f64)` below is a struct with one field that has no name, and `c.0` reads that field:
 
 ```rust
 struct Celsius(f64);
@@ -15,15 +17,18 @@ impl From<Celsius> for Fahrenheit {
 }
 
 let boiling = Fahrenheit::from(Celsius(100.0));
+println!("{}", boiling.0); // 212
 ```
 
-Write `From`, and you get its mirror image `into` for free. It converts to whatever type is expected:
+Read the `impl` line as "how to make a `Fahrenheit` from a `Celsius`".
+
+Once you have `From`, you also get `into` for free. It does the same conversion, written from the other side. Rust has to know which type you want, so write it after the name:
 
 ```rust
 let boiling: Fahrenheit = Celsius(100.0).into();
 ```
 
-Use `From` when the conversion always works. If it can fail, there is a matching pair called `TryFrom` and `try_into`, which give you a `Result`:
+Use `From` when the conversion always works. If it can fail, there is a matching pair called `TryFrom` and `try_into`, which give you a `Result`. The `_` lets the compiler fill in the error type:
 
 ```rust
 let small: Result<u8, _> = 300.try_into(); // Err, because a u8 stops at 255
@@ -64,6 +69,8 @@ fn load(text: &str) -> Result<i32, LoadError> {
 }
 ```
 
+`::<i32>` tells `parse` which type to make from the text.
+
 In a small program you may not want an error type of your own. `Box<dyn Error>` accepts every standard error, so `?` always works:
 
 ```rust
@@ -103,6 +110,8 @@ struct Settings {
 
 let quiet = Settings { muted: true, ..Default::default() };
 ```
+
+`..Default::default()` means "give all the other fields their default". So `volume` is 0 and `name` is empty.
 
 Operators are traits too. `a + b` calls the method `add` from the trait `Add`:
 

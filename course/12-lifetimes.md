@@ -42,9 +42,11 @@ You connect them with a **lifetime parameter**, written with an apostrophe:
 fn more_urgent<'a>(a: &'a str, b: &'a str) -> &'a str
 ```
 
-Read it as: "the result is valid as long as both `a` and `b` are". Annotations don't change how long anything lives. They only describe a relationship, so the compiler can check it.
+`'a` is just a name you choose, like `T` for a type. The `<'a>` after the function name introduces it.
 
-With a single reference parameter you can leave them out, because the result can only have come from there. That is why `username` worked earlier.
+Read the whole line as: "the result is valid as long as both `a` and `b` are". Annotations don't change how long anything lives. They only describe a relationship, so the compiler can check it.
+
+With a single reference parameter you can leave them out, because the result can only have come from there. That is why `username` worked in the lesson on slices.
 
 ### Task
 - `more_urgent` returns the note with more exclamation marks, or `a` if they have equally many

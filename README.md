@@ -2,7 +2,7 @@
 
 **Learn Rust by solving puzzles.**
 
-A free, interactive Rust course in a single HTML page: 27 chapters, 90 puzzles and 25 quizzes, from
+A free, interactive Rust course in a single HTML page: 27 chapters, 91 puzzles and 25 quizzes, from
 the first program to building your own `Vec`. There is nothing to install and no account.
 
 **[Start the course](https://moeenfam.github.io/rustractive/)**, or open `index.html` in a browser. You need an internet connection to run code.

@@ -2,16 +2,10 @@
 Treat failure as an ordinary value, and decide what to do about it.
 
 ## result | Result: success or failure
-Operations that can fail return a `Result`. Like `Option`, it is an ordinary enum:
+Some things can go wrong. You can't divide by zero, for example. `Option` could say "no answer" with `None`, but not **why** there is none. For that, Rust has `Result`:
 
-```rust
-enum Result<T, E> {
-    Ok(T),   // it worked, here is the value
-    Err(E),  // it failed, here is why
-}
-```
-
-You handle both with `match`, or use a method: `unwrap_or(default)` supplies a fallback, and `is_ok()` asks whether it worked.
+- `Ok(5)` means "it worked, and the value is 5"
+- `Err("cannot divide by zero")` means "it failed, and this is the reason"
 
 ```rust
 fn divide(a: i32, b: i32) -> Result<i32, String> {
@@ -22,7 +16,31 @@ fn divide(a: i32, b: i32) -> Result<i32, String> {
 }
 ```
 
-`unwrap()` takes the value or stops the program. That is fine in a quick experiment, but not for errors you expect to happen.
+The type `Result<i32, String>` names two types: the value you get if it works, and the reason you get if it fails.
+
+As with `Option`, open it with `match` and handle both cases:
+
+```rust
+match divide(10, 0) {
+    Ok(n) => println!("result: {n}"),
+    Err(reason) => println!("failed: {reason}"), // failed: cannot divide by zero
+}
+```
+
+There are shorter ways too:
+
+- `divide(10, 0).unwrap_or(0)` gives the value, or 0 if it failed
+- `divide(10, 0).is_ok()` tells you if it worked, here `false`
+- `divide(10, 0).unwrap()` gives the value, or stops the program if it failed. Stopping like this is called a **panic**. It is fine in a quick experiment, but not for errors you expect to happen
+
+`Result` is an ordinary enum. `T` stands for the type of the value, and `E` for the type of the error:
+
+```rust
+enum Result<T, E> {
+    Ok(T),
+    Err(E),
+}
+```
 
 ### Task
 - Complete `withdraw`: return the new balance, or `Err` with `short by N`, where N is the missing amount. Withdrawing the whole balance is allowed
@@ -38,6 +56,8 @@ Check `amount > balance` first. If you subtract first, a `u32` would have to go 
 
 ## question-mark | The ? operator
 Passing an error on to the caller is so common that it has its own operator. Put `?` after a `Result`: on success you get the value, and on failure the function returns the error straight away.
+
+You have used `parse()` to turn text into a number. It returns a `Result`: the number, or a `ParseIntError` if the text isn't a whole number.
 
 ```rust
 use std::num::ParseIntError;
@@ -81,7 +101,7 @@ enum LoginError {
 }
 ```
 
-To print an error with `{}`, implement the `Display` trait. Traits get their own chapter. For now, this is the pattern to follow:
+To print an error with `{}`, it needs the ability `Display`. Rust calls such an ability a **trait**, and traits get the next chapter. You can't derive `Display`, because only you know what the text should say. For now, this is the pattern to follow:
 
 ```rust
 use std::fmt;
@@ -96,6 +116,10 @@ impl fmt::Display for LoginError {
     }
 }
 ```
+
+- `write!` works like `println!`, but it puts the text in `f` and not on the screen
+- `f` collects the text that will be printed
+- `fmt::Result` is a ready-made `Result` for printing. `write!` gives you one, so there is nothing else to return
 
 ### Task
 - Complete `check_username`: an empty name is `Empty`, more than 10 characters is `TooLong` with the actual length (exactly 10 is fine), and otherwise it returns `Ok(())`
