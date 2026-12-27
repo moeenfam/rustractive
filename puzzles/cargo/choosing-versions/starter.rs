@@ -12,7 +12,7 @@ fn allows(wanted: Version, found: Version) -> bool {
 }
 
 fn newest_for_all(available: &[Version], wanted: &[Version]) -> Option<Version> {
-    None
+    None // replace this
 }
 
 fn main() {

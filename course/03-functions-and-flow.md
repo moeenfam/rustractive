@@ -55,6 +55,8 @@ let label = if count == 1 { "item" } else { "items" };
 Combine conditions with `&&` (and), `||` (or) and `!` (not).
 
 ### Task
+Some puzzles have a line marked `// replace this`. It is only there so that the unfinished code compiles. Put your own code in its place.
+
 - Complete `ticket_price`: under 4 is free (`0`), 4 up to and including 17 costs `8`, 65 and over costs `10`, everyone else pays `15`
 
 ### Hint

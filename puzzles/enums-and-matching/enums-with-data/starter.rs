@@ -6,7 +6,7 @@ enum Shape {
 
 fn area(shape: &Shape) -> f64 {
     match shape {
-        _ => 0.0,
+        _ => 0.0, // replace this with an arm for each shape
     }
 }
 

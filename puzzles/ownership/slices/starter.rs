@@ -9,7 +9,7 @@ fn username(email: &str) -> &str {
     // Where the @ is, or the end of the text if there is no @
     let end = email.find('@').unwrap_or(email.len());
 
-    email // return only the part before end
+    email // replace this: return only the part before end
 }
 
 fn main() {

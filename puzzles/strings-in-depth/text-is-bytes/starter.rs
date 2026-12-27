@@ -1,5 +1,5 @@
 fn first_chars(text: &str, count: usize) -> &str {
-    text
+    text // replace this
 }
 
 fn main() {

@@ -1,9 +1,9 @@
 fn on_stack<T>(value: &T) -> usize {
-    0
+    0 // replace this
 }
 
 fn on_heap(text: &String) -> usize {
-    0
+    0 // replace this
 }
 
 fn main() {

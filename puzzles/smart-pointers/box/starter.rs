@@ -7,7 +7,7 @@ enum Tree {
 use Tree::{Leaf, Node};
 
 fn sum(tree: &Tree) -> i32 {
-    0
+    0 // replace this
 }
 
 fn main() {

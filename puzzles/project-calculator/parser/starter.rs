@@ -33,7 +33,7 @@ impl Parser {
 
     fn term(&mut self) -> Result<f64, String> {
         // Like expression, but for * and /, built from factors
-        self.factor()
+        self.factor() // replace this
     }
 
     fn factor(&mut self) -> Result<f64, String> {

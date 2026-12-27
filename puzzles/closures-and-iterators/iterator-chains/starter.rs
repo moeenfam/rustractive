@@ -4,7 +4,7 @@ struct Student {
 }
 
 fn passing_names(students: &[Student]) -> Vec<String> {
-    Vec::new()
+    Vec::new() // replace this
 }
 
 fn main() {

@@ -1,7 +1,7 @@
 use std::str;
 
 fn ascii_text(bytes: &[u8]) -> Option<&str> {
-    None
+    None // replace this
 }
 
 fn main() {

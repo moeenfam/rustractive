@@ -3,12 +3,14 @@ use std::collections::{BTreeMap, HashSet};
 fn seen_again(tickets: &[u32]) -> Vec<u32> {
     let mut seen: HashSet<u32> = HashSet::new();
     let mut again = Vec::new();
+    // Add a ticket to again if it was seen before
 
     again
 }
 
 fn between(board: &BTreeMap<u32, String>, low: u32, high: u32) -> Vec<String> {
     let mut names = Vec::new();
+    // Add the names with a score from low to high
 
     names
 }

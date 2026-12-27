@@ -5,7 +5,7 @@ fn count(words: &[String], word: &str) -> usize {
 }
 
 fn count_word(words: &[String], word: &str) -> usize {
-    0
+    0 // replace this
 }
 
 fn main() {

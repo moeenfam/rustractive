@@ -9,11 +9,12 @@ struct MyVec<T> {
 impl<T> MyVec<T> {
     fn with_capacity(capacity: usize) -> MyVec<T> {
         assert!(capacity > 0 && size_of::<T>() > 0);
-        MyVec { start: std::ptr::null_mut(), length: 0, capacity: 0 }
+        MyVec { start: std::ptr::null_mut(), length: 0, capacity: 0 } // replace this
     }
 
     fn push(&mut self, value: T) {
         assert!(self.length < self.capacity, "the list is full");
+        // Write the value into the next free place
 
     }
 

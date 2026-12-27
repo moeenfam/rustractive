@@ -1,5 +1,8 @@
 fn join(words: &[&str]) -> String {
-    let mut line = String::new();
+    // Count the bytes you need first
+
+    let mut line = String::new(); // replace this: make it with that capacity
+    // Add the words to line
 
     line
 }

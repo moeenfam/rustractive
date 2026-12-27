@@ -4,7 +4,7 @@ struct Point {
 }
 
 fn same_place(a: *const u8, b: &str) -> bool {
-    false
+    false // replace this
 }
 
 fn main() {

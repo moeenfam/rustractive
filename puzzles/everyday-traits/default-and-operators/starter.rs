@@ -9,7 +9,7 @@ struct Basket {
 // Implement Add here
 
 fn total(baskets: &[Basket]) -> Basket {
-    Basket { apples: 0, pears: 0 }
+    Basket { apples: 0, pears: 0 } // replace this
 }
 
 fn main() {

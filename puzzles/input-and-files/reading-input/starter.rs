@@ -1,7 +1,7 @@
 use std::io::BufRead;
 
 fn total(input: impl BufRead) -> i32 {
-    0
+    0 // replace this
 }
 
 fn main() {

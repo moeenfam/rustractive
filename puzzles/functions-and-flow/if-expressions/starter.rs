@@ -1,5 +1,5 @@
 fn ticket_price(age: u32) -> u32 {
-    15
+    15 // replace this
 }
 
 fn main() {

@@ -51,7 +51,7 @@ impl<T> MyVec<T> {
 
 impl<T> MyVec<T> {
     fn pop(&mut self) -> Option<T> {
-        None
+        None // replace this
     }
 }
 

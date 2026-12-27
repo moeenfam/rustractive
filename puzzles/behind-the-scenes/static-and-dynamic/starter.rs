@@ -18,11 +18,11 @@ impl Sound for Radio {
 }
 
 fn loudest_of_one_kind<T: Sound>(items: &[T]) -> u32 {
-    0
+    0 // replace this
 }
 
 fn loudest_of_all(items: &[Box<dyn Sound>]) -> u32 {
-    0
+    0 // replace this
 }
 
 fn main() {

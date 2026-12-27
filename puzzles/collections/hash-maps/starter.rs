@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 fn count_words(text: &str) -> HashMap<String, u32> {
     let mut counts = HashMap::new();
+    // Go through the words and count each one
 
     counts
 }

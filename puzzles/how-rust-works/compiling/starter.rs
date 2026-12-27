@@ -5,7 +5,7 @@ const FRAMES_PER_MINUTE: u32 = FRAMES_PER_SECOND * 60;
 const _: () = assert!(FRAMES_PER_MINUTE == 1440);
 
 fn frames_in(minutes: u32) -> u32 {
-    0
+    0 // replace this
 }
 
 fn main() {

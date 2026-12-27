@@ -3,11 +3,13 @@ use std::io;
 use std::path::Path;
 
 fn add_note(path: &Path, note: &str) -> io::Result<()> {
+    // Add the note to the file
+
     Ok(())
 }
 
 fn read_notes(path: &Path) -> io::Result<Vec<String>> {
-    Ok(Vec::new())
+    Ok(Vec::new()) // replace this
 }
 
 fn main() -> io::Result<()> {

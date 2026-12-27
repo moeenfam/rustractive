@@ -1,11 +1,12 @@
 fn apply_all(numbers: &[i32], f: impl Fn(i32) -> i32) -> Vec<i32> {
     let mut result = Vec::new();
+    // Call f on each number and add the answer to result
 
     result
 }
 
 fn make_adder(amount: i32) -> impl Fn(i32) -> i32 {
-    |n| n
+    |n| n // replace this
 }
 
 fn main() {

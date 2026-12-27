@@ -9,7 +9,7 @@ struct Fixed(u32);
 
 
 fn checkout(price: u32, discounts: &[Box<dyn Discount>]) -> u32 {
-    price
+    price // replace this
 }
 
 fn main() {

@@ -186,6 +186,18 @@ function show() {
   }
   first = false;
 }
+// The list of lessons closes like any menu: with a press anywhere else, or with Escape.
+const openMenu = () => document.querySelector('.menu[open]');
+addEventListener('pointerdown', (e) => {
+  const menu = openMenu();
+  if (menu && !menu.contains(e.target)) menu.open = false;
+});
+addEventListener('keydown', (e) => {
+  const menu = openMenu();
+  if (e.key !== 'Escape' || !menu) return;
+  if (menu.contains(document.activeElement)) menu.querySelector('summary').focus();
+  menu.open = false;
+});
 addEventListener('hashchange', show);
 show();
 // One visit per page load, after everything else, so a slow counter can't hold up the page.

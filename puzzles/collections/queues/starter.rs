@@ -5,7 +5,7 @@ fn join(line: &mut VecDeque<String>, name: &str, urgent: bool) {
 }
 
 fn serve(line: &mut VecDeque<String>) -> Option<String> {
-    None
+    None // replace this
 }
 
 fn main() {

@@ -210,6 +210,21 @@ describe('a learner', () => {
     assert.match(await page.code(), /Hello, Rust!/);
   });
 
+  on('closes the list of lessons by pressing elsewhere or with Escape', { url: at(first.id) }, async (page) => {
+    const isOpen = () => page.evaluate(() => document.querySelector('.menu').open);
+    await page.click('.menu summary');
+    assert.equal(await isOpen(), true);
+    await page.click('#code');
+    assert.equal(await isOpen(), false);
+    await page.click('.menu summary');
+    await page.press('Escape');
+    assert.equal(await isOpen(), false);
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'SUMMARY');
+    await page.click('.menu summary');
+    await page.click('.menu li:nth-child(2) a');
+    await page.until((t) => document.title.startsWith(t), second.title);
+  });
+
   on('gets help with a compile error', { url: at(second.id) }, async (page) => {
     await page.write('fn main() {\n    println!("a");\n    let x: i32 = "text";\n}\n');
     await page.go('#run');
