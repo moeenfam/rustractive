@@ -86,14 +86,22 @@ stock.get("pears");        // None
 
 Its type is written `HashMap<K, V>`, with the type of the keys first and then the type of the values. Here that is `HashMap<&str, i32>`.
 
-To count things, you need "add 1, or start at 0 if the key is new". The `entry` method does this in one line:
+To count things, you need "add 1, or start at 0 if the key is new". The `entry` method helps with that:
 
 ```rust
-*stock.entry("pears").or_insert(0) += 1; // pears: 1
+let count = stock.entry("pears").or_insert(0); // puts in 0, because "pears" is new
+*count += 1;                                   // pears: 1
+```
+
+`entry("pears")` finds the place for that key in the map. `or_insert(0)` puts in 0 if the key is new. Then it lends you the value as a mutable reference, so `count` is not the number itself. The number is still in the map, and `*count` means "the number behind the reference", as in the ownership chapter.
+
+You can also write both steps in one line, without the name `count`:
+
+```rust
 *stock.entry("pears").or_insert(0) += 1; // pears: 2
 ```
 
-`or_insert(0)` puts in 0 if the key is new. Then it gives you a mutable reference to the value, which is why there is a `*` in front.
+The `*` belongs to the result of the whole chain, not to `stock`.
 
 A `HashMap` has no fixed order. The next lesson shows a map that keeps its keys sorted.
 

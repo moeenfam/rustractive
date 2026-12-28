@@ -165,16 +165,20 @@ println!("{}", height.0); // 12
 ```
 
 ### Task
-- Implement `Discount` for `Percent` (takes that percentage off) and `Fixed` (takes off an amount, never going below 0)
-- Complete `checkout` so it applies every discount in order
+A shopping cart holds different kinds of items, and each kind works out its price in its own way:
+- Implement `Item` for `Book`. The number in it is the price
+- Implement `Item` for `Apples`. The number in it is the weight in kilos, and one kilo costs 3
+- Complete `total_price` so that it adds up the prices of all the items in the cart
+
+If your code still has `Discount` in it, press Reset. This puzzle has changed.
 
 ### Output
 ```
-175
+38
 ```
 
 ### Hint
-`Percent(u32)` is a tuple struct, and `self.0` is its first field. `price.saturating_sub(n)` subtracts but stops at 0.
+In `price`, `self.0` is the number in the struct. In `total_price`, start with `let mut total = 0;`, go through the cart with `for item in cart`, and add `item.price()` each time.
 
 ## Recap
 - Generics let one function or type work with many types

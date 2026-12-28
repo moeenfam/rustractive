@@ -1,21 +1,22 @@
-trait Discount {
-    fn apply(&self, price: u32) -> u32;
+trait Item {
+    fn price(&self) -> u32;
 }
 
-struct Percent(u32);
-struct Fixed(u32);
+struct Book(u32); // its price
+struct Apples(u32); // the weight in kilos
 
-// Implement Discount for both
+// Implement Item for both
 
 
-fn checkout(price: u32, discounts: &[Box<dyn Discount>]) -> u32 {
-    price // replace this
+fn total_price(cart: &[Box<dyn Item>]) -> u32 {
+    0 // replace this
 }
 
 fn main() {
-    let discounts: Vec<Box<dyn Discount>> = vec![
-        Box::new(Percent(10)),
-        Box::new(Fixed(5)),
+    let cart: Vec<Box<dyn Item>> = vec![
+        Box::new(Book(12)),
+        Box::new(Apples(2)),
+        Box::new(Book(20)),
     ];
-    println!("{}", checkout(200, &discounts));
+    println!("{}", total_price(&cart));
 }

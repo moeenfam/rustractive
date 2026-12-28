@@ -1,3 +1,4 @@
-#[test] fn percent_takes_a_share() { assert_eq!(Percent(25).apply(80), 60); }
-#[test] fn fixed_never_goes_below_zero() { assert_eq!(Fixed(10).apply(4), 0); }
-#[test] fn order_matters() { let d: Vec<Box<dyn Discount>> = vec![Box::new(Fixed(5)), Box::new(Percent(10))]; assert_eq!(checkout(105, &d), 90); }
+#[test] fn a_book_costs_its_price() { assert_eq!(Book(15).price(), 15); }
+#[test] fn apples_cost_3_per_kilo() { assert_eq!(Apples(4).price(), 12); }
+#[test] fn adds_up_a_mixed_cart() { let cart: Vec<Box<dyn Item>> = vec![Box::new(Apples(5)), Box::new(Book(7))]; assert_eq!(total_price(&cart), 22); }
+#[test] fn an_empty_cart_costs_nothing() { assert_eq!(total_price(&[]), 0); }

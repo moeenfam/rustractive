@@ -1,35 +1,36 @@
-trait Discount {
-    fn apply(&self, price: u32) -> u32;
+trait Item {
+    fn price(&self) -> u32;
 }
 
-struct Percent(u32);
-struct Fixed(u32);
+struct Book(u32); // its price
+struct Apples(u32); // the weight in kilos
 
-// Implement Discount for both
-impl Discount for Percent {
-    fn apply(&self, price: u32) -> u32 {
-        price - price * self.0 / 100
+// Implement Item for both
+impl Item for Book {
+    fn price(&self) -> u32 {
+        self.0
     }
 }
 
-impl Discount for Fixed {
-    fn apply(&self, price: u32) -> u32 {
-        price.saturating_sub(self.0)
+impl Item for Apples {
+    fn price(&self) -> u32 {
+        self.0 * 3
     }
 }
 
-fn checkout(price: u32, discounts: &[Box<dyn Discount>]) -> u32 {
-    let mut total = price;
-    for discount in discounts {
-        total = discount.apply(total);
+fn total_price(cart: &[Box<dyn Item>]) -> u32 {
+    let mut total = 0;
+    for item in cart {
+        total += item.price();
     }
     total
 }
 
 fn main() {
-    let discounts: Vec<Box<dyn Discount>> = vec![
-        Box::new(Percent(10)),
-        Box::new(Fixed(5)),
+    let cart: Vec<Box<dyn Item>> = vec![
+        Box::new(Book(12)),
+        Box::new(Apples(2)),
+        Box::new(Book(20)),
     ];
-    println!("{}", checkout(200, &discounts));
+    println!("{}", total_price(&cart));
 }
