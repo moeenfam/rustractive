@@ -1,7 +1,7 @@
 // Projects with several files: saved as one text, sent as one file, and explained per file.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { MAIN, assemble, joinFiles, splitFiles } from '../../src/files.js';
+import { MAIN, assemble, joinFiles, project as rules, splitFiles } from '../../src/files.js';
 
 const project = (files) => joinFiles(new Map(Object.entries(files)));
 
@@ -70,4 +70,16 @@ describe('one file made of many', () => {
     assert.equal(relocate('  --> main.rs:4:1\n   |\n 4 | fn f() {}'), '  --> a.rs:3:1\n   |\n 3 | fn f() {}');
     assert.equal(relocate("thread 'main' panicked at main.rs:4:1:"), "thread 'main' panicked at a.rs:3:1:");
   });
+});
+
+test('a new file needs a name that Rust accepts and that is still free', () => {
+  const files = new Map([[MAIN, ''], ['legs.rs', ''], ['arm/mod.rs', '']]);
+  const name = (typed, current = '') => rules.checkName(typed, { files, current });
+  assert.deepEqual(name(' src/battery.rs '), { name: 'battery.rs', problem: '' });
+  assert.deepEqual(name('body/head'), { name: 'body/head.rs', problem: '' });
+  assert.match(name('My File').problem, /small letters/);
+  assert.match(name('legs').problem, /already a file/);
+  assert.match(name('arm').problem, /same module as arm\/mod\.rs/);
+  assert.equal(name('legs', 'legs.rs').problem, '');
+  assert.deepEqual([...rules.used('mod legs;\n//- src/legs.rs\n//- src/other.rs\n')], [MAIN, 'legs.rs']);
 });

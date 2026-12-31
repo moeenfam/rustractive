@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
+import { readProgress } from 'active-course-maker/internal';
 import { MAIN, splitFiles } from '../../src/files.js';
-import { readProgress } from '../../src/transfer.js';
-import { course, root } from '../support/course.js';
+import { course, root, settings } from '../support/course.js';
 
 const steps = JSON.parse(readFileSync(path.join(root, 'test/fixtures/steps.json'), 'utf8'));
 const DAY = '2026-12-01T00:00:00.000Z';
-const read = (state) => readProgress(JSON.stringify({ app: 'rustractive', version: 1, saved: DAY, ...state }), course);
+const read = (state) => readProgress(JSON.stringify({ app: 'rustractive', version: 1, saved: DAY, ...state }), course, settings);
 
 describe('progress from an older course', () => {
   test('keeps every step that was ever published', () => {

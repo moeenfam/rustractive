@@ -1,7 +1,5 @@
 import path from 'node:path';
-import { readCourseFiles } from '../../scripts/course.js';
-import { parseCourse } from '../../src/parse.js';
+import { loadCourse } from 'active-course-maker/build';
 
 export const root = path.join(import.meta.dirname, '../..');
-export const source = readCourseFiles(root);
-export const course = parseCourse(source.files, source.sources, source.puzzles);
+export const { settings, source, course } = await loadCourse(root);

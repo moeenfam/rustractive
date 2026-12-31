@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 488">
-<rect width="488" height="488" rx="107" fill="#fff"/>
-<g transform="translate(-16 69)">
-<g fill="#c93e28"><circle cx="222" cy="62" r="32"/><circle cx="298" cy="62" r="32"/></g>
-<defs>
+// The Rustractive crab. The home page and the browser tab's icon both come from this one drawing.
+const drawing = `<defs>
 <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a63"/><stop offset="1" stop-color="#f2553a"/></linearGradient>
 <clipPath id="body"><path d="M108 226C108 138 178 96 260 96s152 42 152 130c0 46-66 72-152 72s-152-26-152-72z"/></clipPath>
 </defs>
@@ -22,5 +19,17 @@
 <circle cx="227" cy="65" r="12" fill="#0b2b30"/><circle cx="293" cy="65" r="12" fill="#0b2b30"/>
 <circle cx="231" cy="60" r="4" fill="#fff"/><circle cx="297" cy="60" r="4" fill="#fff"/>
 <path d="M226 204c18 20 50 20 68 0" fill="none" stroke="#7c1f12" stroke-width="8" stroke-linecap="round"/>
-</g>
+`;
+
+export const crab = `<svg class="logo" viewBox="0 0 520 360" role="img" aria-label="A coral-coloured crab on the sea floor">
+<ellipse cx="262" cy="326" rx="214" ry="17" fill="#063f45"/>
+${drawing}</svg>`;
+
+/** The icon of the browser tab. The circles outline the eyes, which are white too. */
+export const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 488">
+<rect width="488" height="488" rx="107" fill="#fff"/>
+<g transform="translate(-16 69)">
+<g fill="#c93e28"><circle cx="222" cy="62" r="32"/><circle cx="298" cy="62" r="32"/></g>
+${drawing}</g>
 </svg>
+`;

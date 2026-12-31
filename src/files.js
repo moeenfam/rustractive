@@ -122,3 +122,24 @@ export function assemble(code, { tests = true } = {}) {
   }
   return { flat, used, at, place: (line) => `line ${at(line).line} of ${at(line).file}`, rename, relocate };
 }
+
+/** The other name that a module's file can have: legs.rs or legs/mod.rs. */
+const twin = (name) => (name.endsWith('/mod.rs') ? name.replace(/\/mod\.rs$/, '.rs') : name.replace(/\.rs$/, '/mod.rs'));
+
+/** What the editor needs to know about projects with several files. */
+export const project = {
+  main: MAIN,
+  folder: 'src',
+  example: 'battery.rs',
+  split: splitFiles,
+  join: joinFiles,
+  used: (code) => assemble(code).used,
+  /** Completes the name that a learner typed, and says what is wrong with it. `current` is the file's name until now. */
+  checkName(typed, { files, current }) {
+    const name = `${typed.trim().replace(/^src\//, '').replace(/\.rs$/, '')}.rs`;
+    const problem = !/^([a-z_][a-z0-9_]*\/)*[a-z_][a-z0-9_]*\.rs$/.test(name) ? 'Use small letters, numbers and _, and start with a letter. For example: battery.rs'
+      : files.has(name) && name !== current ? `There is already a file called ${name}.`
+        : files.has(twin(name)) && twin(name) !== current ? `This would be the same module as ${twin(name)}. Keep one of the two.` : '';
+    return { name, problem };
+  },
+};
