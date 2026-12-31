@@ -4,12 +4,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
-import { buildPage } from '../../build.js';
-import { COUNTER, counterUrl } from '../../src/counter.js';
-import { crab, favicon } from '../../src/crab.js';
-import { EMPTY, makeStore } from '../../src/state.js';
-import { errorView, homeView, lessonView, playgroundView, quizView } from '../../src/views.js';
-import { course, root, source } from '../support/course.js';
+import { buildPage } from 'active-course-maker/build';
+import { EMPTY, counterUrl, createViews, makeStore } from 'active-course-maker/internal';
+import { crab, favicon } from '../../src/logo.js';
+import { course, root, settings, source } from '../support/course.js';
+
+const { errorView, homeView, lessonView, playgroundView, quizView } = createViews(settings);
 
 const read = (f) => readFileSync(path.join(root, f), 'utf8');
 const count = (s, re) => (s.match(re) ?? []).length;
@@ -19,7 +19,7 @@ describe('content', () => {
   test('every puzzle folder belongs to a lesson and has the expected files', () => {
     for (const [id, files] of Object.entries(source.puzzles)) {
       assert.ok(course.byId.has(id), `puzzles/${id} has no lesson`);
-      assert.deepEqual(Object.keys(files).filter((f) => !['starter', 'solution', 'tests'].includes(f)), [], id);
+      assert.deepEqual(Object.keys(files).filter((f) => !['language', 'starter', 'solution', 'tests'].includes(f)), [], id);
     }
   });
   test('every chapter has a recap and links to read more', () => {
@@ -33,8 +33,8 @@ describe('content', () => {
     const starts = source.sources.parts.map((p) => course.chapters.findIndex((c) => c.slug === p.first));
     assert.equal(starts[0], 0);
     assert.ok(starts.every((n, i) => i === 0 || n > starts[i - 1]), String(starts));
-    const { body } = homeView({ course, store: makeStore(structuredClone(EMPTY), () => {}), site: {} });
-    for (const p of source.sources.parts) assert.match(body, new RegExp(`<h2>${p.title}</h2>[^\\n]*\\n<section class="chapter" id="${p.first}"`));
+    const { body } = homeView({ course, store: makeStore(structuredClone(EMPTY), () => {}) });
+    for (const p of source.sources.parts) assert.match(body, new RegExp(`<h2>${p.title}</h2>[^\\n]*\\n<section class="chapter" id="chapter-${p.first}"`));
   });
   test('the README states the real numbers', () => {
     const quizzes = course.chapters.filter((c) => c.quiz.length).length;
@@ -44,7 +44,7 @@ describe('content', () => {
 
 describe('pages', () => {
   const store = makeStore(structuredClone(EMPTY), () => {});
-  const context = { course, store, site: { note: 'NOTE' }, version: 'V' };
+  const context = { course, store };
   const known = new Set(['/', '/playground', ...course.steps.map((s) => s.url), ...course.chapters.map((c) => `/#${c.slug}`)]);
   /** Internal links work, ids are unique, and nothing was left unfilled. */
   function sound({ title, body }) {
@@ -77,7 +77,6 @@ describe('pages', () => {
     const all = homeView({ ...context, store: going });
     sound(all);
     assert.match(all.body, /You have finished the whole course/);
-    assert.doesNotMatch(homeView({ ...context, site: undefined }).body, /site-note/);
   });
   test('code from before a puzzle had several files comes with a note', () => {
     const lesson = course.byId.get('how-rust-works/many-files');
@@ -95,11 +94,9 @@ describe('pages', () => {
   });
 });
 
-describe('index.html', () => {
-  const html = read('index.html');
-  test('was rebuilt after the last change (run npm run build)', () => assert.ok(html === buildPage(), 'index.html is out of date'));
-  test('favicon.svg was rebuilt too, and shows the same crab as the home page', () => {
-    assert.equal(read('favicon.svg'), favicon);
+describe('the built page', async () => {
+  const html = await buildPage(root);
+  test('its icon shows the same crab as the home page', () => {
     assert.ok(html.includes('href="favicon.svg"'));
     const claws = favicon.match(/<g fill="url\(#shell\)">[\s\S]*?<\/g>/)[0];
     assert.ok(crab.includes(claws));
@@ -110,11 +107,23 @@ describe('index.html', () => {
     assert.ok(policy.includes(`script-src 'sha256-${createHash('sha256').update(script).digest('base64')}'`));
     assert.match(policy, /default-src 'none'/);
     assert.match(policy, /connect-src https:\/\/play\.rust-lang\.org;/);
-    assert.equal(policy.match(/img-src ([^;]*);/)[1], COUNTER ? `'self' ${counterUrl(COUNTER)}` : "'self'");
+    assert.equal(policy.match(/img-src ([^;]*);/)[1], settings.counter ? `'self' ${counterUrl(settings.counter)}` : "'self'");
   });
   test('loads nothing but its icon', () => {
     const head = html.slice(0, html.indexOf('</head>'));
     assert.equal(head.match(/<script|<link[^>]*href="(?!favicon\.svg")|@import|url\(/), null);
     assert.equal(html.match(/<script[^>]* src=/), null);
   });
+});
+
+test('progress is saved where it always was', () => assert.deepEqual([settings.id, settings.storageKey], ['rustractive', 'rustractive-progress']));
+test('the name in the counter is only the first part of an address', () => assert.match(settings.counter.code, /^[a-z0-9][a-z0-9-]*$/));
+test('the note mentions the counter only where visits are counted', () => {
+  assert.match(settings.home.note({ counted: true }), /GoatCounter/);
+  assert.doesNotMatch(settings.home.note({ counted: false }), /GoatCounter/);
+});
+test('explains an error by its code', () => assert.match(settings.explain('E0382'), /error_codes\/E0382\.html/));
+test('a lesson needs a way to be checked', () => {
+  assert.throws(() => settings.addToLesson({ id: 'a/b', output: null }, {}), /nothing to check/);
+  assert.deepEqual(settings.addToLesson({ id: 'a/b', output: null }, { tests: 'x\n' }), { tests: 'x' });
 });

@@ -1,5 +1,5 @@
 // Rust syntax highlighting.
-export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { esc } from 'active-course-maker';
 
 const KEYWORDS = new Set(('as async await break const continue crate dyn else enum extern fn for if impl in let loop '
   + 'match mod move mut pub ref return self Self static struct super trait type unsafe use where while true false').split(' '));

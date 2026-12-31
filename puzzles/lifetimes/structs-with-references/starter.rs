@@ -4,10 +4,10 @@ struct Setting {
     value: &str,
 }
 
-fn parse(line: &str) -> Option<Setting> {
+fn parse<'a>(line: &'a str) -> Option<Setting<'a>> {
     let (key, value) = line.split_once('=')?;
 
-    None // replace this
+    None // replace this with a Setting in Some(...)
 }
 
 fn main() {

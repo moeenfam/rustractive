@@ -4,26 +4,26 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { after, before, describe, test } from 'node:test';
+import { after, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { FILE, LIVE, SITE, launch } from '../support/chrome.js';
-import { COUNTER } from '../../src/counter.js';
-import { course } from '../support/course.js';
-import { report, summarize } from '../support/coverage.js';
+import { report, summarize } from 'active-course-maker/testing';
+import { launch } from '../support/chrome.js';
+import { course, settings } from '../support/course.js';
 
 const KEY = 'rustractive-progress';
 const [first, second] = course.lessons;
-const at = (id) => `${SITE}#/learn/${id}`;
 const works = (stdout = 'ok\n') => async () => ({ status: 200, body: { success: true, stdout, stderr: '    Finished `dev` profile\n     Running `x`\n' } });
 
-let chrome;
-before(async () => { chrome = await launch(); });
+const COUNTER = settings.counter?.code;
+const chrome = await launch();
+const { site: SITE, live: LIVE, file: FILE } = chrome;
+const at = (id) => `${SITE}#/learn/${id}`;
 after(async () => {
   await chrome?.close();
-  // The other files are measured by the unit tests, which can reach their rare cases.
-  const screens = ['src/ide.js', 'src/main.js', 'src/quiz-page.js'];
-  const percent = report(summarize(chrome.coverage).filter((f) => screens.includes(f.file)));
-  assert.ok(percent >= 95, `Only ${percent.toFixed(1)}% of the page's own code was run in Chrome`);
+  // The library also has options that this course doesn't use, so its files can't reach 100% here.
+  const screens = ['ide.js', 'app.js', 'quiz-page.js'];
+  const percent = report(summarize(chrome).filter((f) => screens.includes(f.file.split('/').pop())));
+  assert.ok(percent >= 92, `Only ${percent.toFixed(1)}% of the page's own code was run in Chrome`);
 });
 
 /** A test with its own page. It also fails on any page error or unexpected request. */
@@ -276,7 +276,7 @@ describe('a learner', () => {
 
   on('moves on before the answer arrives', { url: at(first.id) }, async (page) => {
     let answer;
-    page.playground = () => new Promise((r) => { answer = r; });
+    page.answer = () => new Promise((r) => { answer = r; });
     await page.write('fn main() { /* draft */ }');
     await page.click('#run');
     await page.until(() => document.getElementById('run').hasAttribute('aria-disabled'));
@@ -289,13 +289,13 @@ describe('a learner', () => {
 
   on('keeps typing while Check is running', { url: at(first.id) }, async (page) => {
     const answers = [];
-    page.playground = () => new Promise((r) => { answers.push(r); });
+    page.answer = () => new Promise((r) => { answers.push(r); });
     await page.write('fn main() { /* old */ }');
     await page.click('#check');
     await page.until(() => document.getElementById('run').hasAttribute('aria-disabled'));
     await page.write('fn main() { /* newer */ }');
     await page.until(() => document.getElementById('saved').textContent === 'Saved');
-    page.playground = works('Hello, Rust!\n');
+    page.answer = works('Hello, Rust!\n');
     for (const answer of answers) answer(await works('Hello, Rust!\n')());
     await page.until(() => document.querySelector('.verdict'));
     const now = await saved(page);
@@ -305,7 +305,7 @@ describe('a learner', () => {
 
   on('sees no old error marks on newer code', { url: at(first.id) }, async (page) => {
     let answer;
-    page.playground = () => new Promise((r) => { answer = r; });
+    page.answer = () => new Promise((r) => { answer = r; });
     await page.write('fn main() { oops }');
     await page.click('#run');
     await page.until(() => document.getElementById('run').hasAttribute('aria-disabled'));
@@ -316,13 +316,13 @@ describe('a learner', () => {
     assert.equal(await page.text('.gutter .bad'), null);
   });
 
-  on('hears the result and keeps the keyboard focus', { url: at(first.id), playground: works('Hello, Rust!\n') }, async (page) => {
+  on('hears the result and keeps the keyboard focus', { url: at(first.id), answer: works('Hello, Rust!\n') }, async (page) => {
     await page.evaluate(() => document.getElementById('check').focus());
     await page.press('Enter');
     await page.until(() => document.querySelector('.verdict'));
     assert.equal(await page.text('#status'), 'Passed');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'check');
-    page.playground = works('wrong\n');
+    page.answer = works('wrong\n');
     await page.go('#check');
     assert.equal(await page.text('#status'), 'Not there yet');
   });
@@ -363,7 +363,7 @@ describe('a learner', () => {
     assert.ok((await saved(page)).done[`${course.chapters[0].slug}/quiz`]);
   });
 
-  on('erases all progress, after confirming', { url: at(first.id), playground: works('Hello, Rust!\n') }, async (page) => {
+  on('erases all progress, after confirming', { url: at(first.id), answer: works('Hello, Rust!\n') }, async (page) => {
     await page.go('#check');
     await page.visit('#/');
     await page.click('#forget');
@@ -540,7 +540,7 @@ describe('the editor', () => {
     assert.equal(await page.code(), 'a');
     assert.notEqual(await page.evaluate(() => document.activeElement.id), 'code');
   });
-  on('runs and checks with shortcuts', { url: at(first.id), playground: works() }, async (page) => {
+  on('runs and checks with shortcuts', { url: at(first.id), answer: works() }, async (page) => {
     await page.click('#code');
     await page.press('Control+Enter');
     await page.until(() => /Output/.test(document.getElementById('result').innerText));
@@ -548,7 +548,7 @@ describe('the editor', () => {
     await page.press('Control+Shift+Enter');
     await page.until(() => document.querySelector('.verdict'));
   });
-  on('ignores shortcuts while a question is open', { url: at(first.id), playground: works() }, async (page) => {
+  on('ignores shortcuts while a question is open', { url: at(first.id), answer: works() }, async (page) => {
     await page.click('#reset');
     await page.press('Control+Enter');
     await page.press('Escape');
@@ -557,7 +557,7 @@ describe('the editor', () => {
     await page.until(() => /Output/.test(document.getElementById('result').innerText));
     assert.equal(page.requests.length, 1);
   });
-  on('ignores a second press while busy', { url, playground: works() }, async (page) => {
+  on('ignores a second press while busy', { url, answer: works() }, async (page) => {
     await page.click('#code');
     await page.press('Control+Enter', 'Control+Enter');
     await page.until(() => /Output/.test(document.getElementById('result').innerText));
@@ -582,13 +582,13 @@ describe('the Playground', () => {
       [async () => null, /Could not reach the Rust Playground/],
     ];
     for (const [playground, message] of cases) {
-      page.playground = playground;
+      page.answer = playground;
       for (const button of ['#run', '#check']) {
         await page.go(button);
         assert.match(await page.text('#result'), message);
       }
     }
-    page.playground = works('mine\n');
+    page.answer = works('mine\n');
     await page.go('#run');
     assert.match(await page.text('#result'), /mine/);
     assert.match(await page.code(), /mine/);
@@ -619,7 +619,7 @@ describe('the page', () => {
   on('ignores a saved draft that is not text', { url: at(first.id), before: () => { localStorage.setItem('rustractive-progress', '{"drafts":{"hello-rust/hello":5,"playground":{}}}'.replace('hello-rust/hello', location.hash.slice(8))); } }, async (page) => {
     assert.equal(await page.code(), first.starter);
   });
-  on('still works when the browser refuses to save', { url: at(first.id), playground: works('Hello, Rust!\n'), before: () => { Storage.prototype.setItem = () => { throw new Error('full'); }; } }, async (page) => {
+  on('still works when the browser refuses to save', { url: at(first.id), answer: works('Hello, Rust!\n'), before: () => { Storage.prototype.setItem = () => { throw new Error('full'); }; } }, async (page) => {
     await page.write('fn main() {}');
     await page.until(() => document.getElementById('saved').textContent === 'Not saved');
     await page.go('#check');
@@ -631,7 +631,7 @@ describe('the page', () => {
       assert.equal(await page.text('h1'), 'Page not found');
     }
     await page.visit('#/#lifetimes');
-    assert.ok(await page.evaluate(() => Math.abs(document.getElementById('lifetimes').getBoundingClientRect().top) < 40));
+    assert.ok(await page.evaluate(() => Math.abs(document.getElementById('chapter-lifetimes').getBoundingClientRect().top) < 40));
   });
   on('keeps its Back button clear of the line numbers on a phone', { url: at('structs/methods'), width: 375, height: 750 }, async (page) => {
     const covered = await page.evaluate(() => {
@@ -740,7 +740,7 @@ describe('the visit counter', () => {
   });
   on('does not blame the Playground when the learner leaves', { url: `${LIVE}#/learn/${first.id}` }, async (page) => {
     page.expectNetworkErrors = true;
-    page.playground = async () => null;
+    page.answer = async () => null;
     await page.evaluate(() => dispatchEvent(new Event('pagehide')));
     await page.go('#run');
     await counted(page);
@@ -755,7 +755,7 @@ describe('the visit counter', () => {
   });
   on('counts a failing Playground once per press, but not code that does not compile', { url: `${LIVE}#/learn/structs/methods` }, async (page) => {
     await page.go('#check');
-    page.playground = async () => ({ status: 429, body: 'no' });
+    page.answer = async () => ({ status: 429, body: 'no' });
     page.expectNetworkErrors = true;
     await counted(page, 'chapter-started/structs');
     await page.go('#check'); // sends two requests

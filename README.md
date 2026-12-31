@@ -2,14 +2,14 @@
 
 **Learn Rust by solving puzzles.**
 
-A free, interactive Rust course in a single HTML page: 27 chapters, 91 puzzles and 25 quizzes, from
+A free, interactive Rust course in the browser: 27 chapters, 91 puzzles and 25 quizzes, from
 the first program to building your own `Vec`. There is nothing to install and no account.
 
-**[Start the course](https://moeenfam.github.io/rustractive/)**, or open `index.html` in a browser. You need an internet connection to run code.
+**[Start the course](https://moeenfam.github.io/rustractive/)**. You need an internet connection to run code.
 
 ## How it works
 
-`index.html` holds the whole course. When a learner presses Run or Check, the page sends their code to
+The build puts the whole course in one HTML page. When a learner presses Run or Check, the page sends their code to
 the official [Rust Playground](https://play.rust-lang.org/), which compiles and runs it in its own
 sandbox. The course has no server of its own.
 
@@ -37,8 +37,8 @@ of people than of clicks. Chapters are counted again in another browser, or afte
 things are missed: learners who are offline or block the counter, and chapters in browsers that refuse to
 save progress. A run that takes too long is not counted as a Playground failure.
 
-Local copies and versions published elsewhere are not counted. To count your own version, change both
-`COUNTER` and `HOST` in `src/counter.js`, then rebuild. An empty `COUNTER` switches counting off.
+Local copies and versions published elsewhere are not counted. To count your own version, change
+`counter` in `course.config.js`. Without it, nothing is counted.
 
 The Playground is a free service run by others. If it is down or limits requests, lessons can still be
 read but code can't run. `src/playground.js` is the only file that knows about it, so another way of
@@ -50,15 +50,30 @@ running code can replace it.
 | --- | --- |
 | `puzzles/` | The Rust code, in real `.rs` files: `puzzles/<chapter>/<lesson>/` |
 | `course/` | The text of the lessons, one Markdown file per chapter, in order |
-| `src/` | The page itself |
+| `course.config.js` | Name, texts, colours, and how code is checked |
+| `src/` | What only a Rust course needs: the Playground, grading, projects with several files, colours for Rust code |
 | `test/` | The tests |
 
-Edit the files in these folders, never `index.html` or `favicon.svg`, then rebuild them. You need Node 22.8+ and no npm
-packages:
+Everything else, such as the editor, the quizzes and saved progress, comes from the library
+[Active Course Maker](https://github.com/moeenfam/active-course-maker). You need Node 22.12+:
+
+```bash
+npm install
+```
+
+This serves the course while you work on it, and reloads the page after every change:
+
+```bash
+npm run dev
+```
+
+And this writes the finished page to `dist/`:
 
 ```bash
 npm run build
 ```
+
+`npm run picture` draws `public/share.png`, the picture that social media show with a link to the course. Run it after changing the logo, the colours or the texts in `share`.
 
 A chapter starts with `# Title` and a summary. Each lesson is `## slug | Title`, followed by the text
 and these sections in the Markdown file:
@@ -88,7 +103,7 @@ resources, and the parts that the home page divides the chapters into.
 
 ## Test it
 
-The tests need Node 22.8+, Rust and Chrome, and no npm packages. They never contact the Playground: a
+The tests need Node 22.12+, Rust and Chrome. They never contact the Playground: a
 stand-in in `test/support/playground.js` runs the Rust compiler on your computer instead.
 
 ```bash
@@ -97,9 +112,9 @@ npm test
 
 | Command | What it proves |
 | --- | --- |
-| `npm run test:unit` | Grading, parsing and page content are right, and `index.html` is up to date. Fails below 95% coverage |
+| `npm run test:unit` | Grading, page content and the built file are right. Fails below 95% coverage |
 | `npm run test:puzzles` | Every solution passes, every untouched starter fails, and the stand-in answers like the real Playground |
-| `npm run test:browser` | The built page works in Chrome, from the first click to the finished course. Fails below 95% coverage, or if the page contacts anything unexpected |
+| `npm run test:browser` | The built page works in Chrome, from the first click to the finished course. Fails below 92% coverage, or if the page contacts anything unexpected |
 
 GitHub Actions runs all three on every push to `main` and every pull request. It uses a fixed Rust version, so
 a new Rust release can't break the tests by surprise. To move to a newer one, change `RUSTUP_TOOLCHAIN` in

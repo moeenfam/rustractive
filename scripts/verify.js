@@ -4,15 +4,14 @@
 //   npm run verify -- starters  starters
 //   npm run verify -- solutions ownership   only lessons whose id contains "ownership"
 import { fileURLToPath } from 'node:url';
+import { loadCourse } from 'active-course-maker/build';
 import { makeChecker } from '../src/check.js';
-import { parseCourse } from '../src/parse.js';
 import { runRust } from '../src/playground.js';
-import { readCourseFiles } from './course.js';
 
 const [what = 'solutions', only = ''] = process.argv.slice(2);
 if (!['solutions', 'starters'].includes(what)) throw new Error('Say "solutions" or "starters"');
-const { files, sources, puzzles } = readCourseFiles(fileURLToPath(new URL('..', import.meta.url)));
-const lessons = parseCourse(files, sources, puzzles).lessons.filter((l) => l.id.includes(only));
+const { course } = await loadCourse(fileURLToPath(new URL('..', import.meta.url)));
+const lessons = course.lessons.filter((l) => l.id.includes(only));
 const checkLesson = makeChecker(runRust);
 const queue = [...lessons];
 let bad = 0;

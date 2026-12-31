@@ -4,7 +4,7 @@ struct Setting<'a> {
     value: &'a str,
 }
 
-fn parse(line: &str) -> Option<Setting<'_>> {
+fn parse<'a>(line: &'a str) -> Option<Setting<'a>> {
     let (key, value) = line.split_once('=')?;
     Some(Setting { key: key.trim(), value: value.trim() })
 }
