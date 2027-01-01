@@ -9,7 +9,8 @@ the first program to building your own `Vec`. There is nothing to install and no
 
 ## How it works
 
-The build puts the whole course in one HTML page. When a learner presses Run or Check, the page sends their code to
+The build puts the whole course in one HTML page. Each chapter is also a normal page without the editor, so that search
+engines can find it. When a learner presses Run or Check, the page sends their code to
 the official [Rust Playground](https://play.rust-lang.org/), which compiles and runs it in its own
 sandbox. The course has no server of its own.
 
@@ -37,7 +38,7 @@ of people than of clicks. Chapters are counted again in another browser, or afte
 things are missed: learners who are offline or block the counter, and chapters in browsers that refuse to
 save progress. A run that takes too long is not counted as a Playground failure.
 
-Local copies and versions published elsewhere are not counted. To count your own version, change
+The pages without the editor are not counted, and neither are local copies and versions published elsewhere. To count your own version, change
 `counter` in `course.config.js`. Without it, nothing is counted.
 
 The Playground is a free service run by others. If it is down or limits requests, lessons can still be
@@ -51,7 +52,7 @@ running code can replace it.
 | `puzzles/` | The Rust code, in real `.rs` files: `puzzles/<chapter>/<lesson>/` |
 | `course/` | The text of the lessons, one Markdown file per chapter, in order |
 | `course.config.js` | Name, texts, colours, and how code is checked |
-| `src/` | What only a Rust course needs: the Playground, grading, projects with several files, colours for Rust code |
+| `src/` | What only a Rust course needs: the Playground, grading, projects with several files, colours for Rust code, and the texts for search engines in `search.js` |
 | `test/` | The tests |
 
 Everything else, such as the editor, the quizzes and saved progress, comes from the library
@@ -67,7 +68,7 @@ This serves the course while you work on it, and reloads the page after every ch
 npm run dev
 ```
 
-And this writes the finished page to `dist/`:
+And this writes the finished course to `dist/`:
 
 ```bash
 npm run build

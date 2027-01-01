@@ -5,6 +5,7 @@ import { project } from './src/files.js';
 import { highlight } from './src/highlight.js';
 import { crab, favicon } from './src/logo.js';
 import { runRust, shareRuns } from './src/playground.js';
+import { search } from './src/search.js';
 
 const runs = shareRuns(runRust);
 const checkLesson = makeChecker(runs.forCheck);
@@ -19,6 +20,18 @@ export default defineCourse({
   description: (course) => `A free, interactive Rust course in your browser: ${course.lessons.length} short puzzles with instant feedback, from Hello World to building your own Vec.`,
   // After changing these texts, the logo or the colours: npm run picture
   share: { url: 'https://moeenfam.github.io/rustractive/', text: 'A free, interactive course in your browser' },
+  // Each chapter is also a normal page, for search engines.
+  pages: {
+    search,
+    footer: '<p><a href="https://github.com/moeenfam/rustractive/issues">Report a mistake</a>. Free under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>. This is an independent course, not affiliated with the Rust project or the Rust Foundation.</p>',
+    css: 'h1 { color: var(--link); }',
+    facts: {
+      isAccessibleForFree: true,
+      license: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+      about: { '@type': 'ComputerLanguage', name: 'Rust', url: 'https://www.rust-lang.org' },
+      provider: { '@type': 'Person', name: 'moeenfam', url: 'https://github.com/moeenfam' },
+    },
+  },
   logo: crab,
   favicon,
   theme: {

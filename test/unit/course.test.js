@@ -46,10 +46,11 @@ describe('pages', () => {
   const store = makeStore(structuredClone(EMPTY), () => {});
   const context = { course, store };
   const known = new Set(['/', '/playground', ...course.steps.map((s) => s.url), ...course.chapters.map((c) => `/#${c.slug}`)]);
+  const pages = new Set(course.chapters.map((c) => `${c.slug}/`)); // the chapters as normal pages
   /** Internal links work, ids are unique, and nothing was left unfilled. */
   function sound({ title, body }) {
     for (const [, to] of body.matchAll(/href="#([^"]*)"/g)) assert.ok(known.has(to), `${title}: broken link ${to}`);
-    for (const [, to] of body.matchAll(/href="([^#"][^"]*)"/g)) assert.match(to, /^https:\/\//, title);
+    for (const [, to] of body.matchAll(/href="([^#"][^"]*)"/g)) assert.ok(to.startsWith('https://') || pages.has(to), `${title}: broken link ${to}`);
     for (const [dialog] of body.matchAll(/<dialog[^>]*>/g)) assert.match(dialog, /aria-labelledby=/, `${title}: a dialog without a name`);
     for (const [, id] of body.matchAll(/aria-(?:labelledby|describedby)="([^"]*)"/g)) assert.ok(body.includes(` id="${id}"`), `${title}: no ${id}`);
     const ids = [...body.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
@@ -111,7 +112,8 @@ describe('the built page', async () => {
   });
   test('loads nothing but its icon', () => {
     const head = html.slice(0, html.indexOf('</head>'));
-    assert.equal(head.match(/<script|<link[^>]*href="(?!favicon\.svg")|@import|url\(/), null);
+    // Browsers don't load a canonical link, and don't run the facts for search engines.
+    assert.equal(head.match(/<script(?! type="application\/ld\+json">)|<link(?! rel="canonical")[^>]*href="(?!favicon\.svg")|@import|url\(/), null);
     assert.equal(html.match(/<script[^>]* src=/), null);
   });
 });
